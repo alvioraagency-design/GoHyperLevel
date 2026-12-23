@@ -437,5 +437,4 @@ export default {
   "Algerien": "Algeria",
   "Marokko": "Morocco",
   "Deutschland": "Germany",
-  "wählen…": "choose…",
 } satisfies Catalog;
