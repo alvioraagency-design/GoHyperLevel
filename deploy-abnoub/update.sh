@@ -1,7 +1,7 @@
 # Updates /srv/system to the Arabic + abnoub build. Keeps the data volume, makes a copy first, rolls back if unhealthy.
 set -euo pipefail
 trap "echo STOPPED at line \$LINENO" ERR
-REF=4fc4a10660e2092531473636da09ee3429c47821
+REF=728a2bbedc1b187e8c4210bd7d385c14fc1b87b4
 cd /srv/system
 cp -a compose.yml compose.before-abnoub.yml
 sed -i "s|build: https://github.com/.*|build: https://github.com/alvioraagency-design/gohyperlevel.git#$REF|; s|image: system-hyperlevel:.*|image: system-hyperlevel:1.0.82-abnoub|" compose.yml
