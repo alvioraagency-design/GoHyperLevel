@@ -52,6 +52,7 @@ const { ConsentSettings } = lazyPages(() => import('./Consent'), 'ConsentSetting
 const { CloudAccount } = lazyPages(() => import('./Cloud'), 'CloudAccount');
 const { CustomValuesSettings } = lazyPages(() => import('./CustomValues'), 'CustomValuesSettings');
 const { DomainsSettings } = lazyPages(() => import('./Domains'), 'DomainsSettings');
+const { MetaGuide, MetaLeadsCard } = lazyPages(() => import('./MetaConnect'), 'MetaGuide', 'MetaLeadsCard');
 
 function useLocationSettings() {
   const loc = useLoad(() => api.get('/api/location'), []);
@@ -918,8 +919,14 @@ export function Settings({ tab: rawTab = 'company' }: { tab?: string }) {
       )}
       {tab === 'channels' && (
         <>
+          <PageSuspense>
+            <MetaGuide />
+          </PageSuspense>
           <MetaSettings />
           <Slot name="channels.meta" />
+          <PageSuspense>
+            <MetaLeadsCard />
+          </PageSuspense>
         </>
       )}
       {tab === 'more-channels' && <MoreChannelSettings />}
