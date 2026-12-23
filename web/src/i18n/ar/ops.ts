@@ -1,0 +1,37 @@
+import type { Catalog } from '../registry';
+
+/** Arabic – ops. Same message ids as en/ops.ts (German source text); anything missing falls back to English. */
+export default {
+  "in Ordnung": "تمام",
+  "Warnung": "تحذير",
+  "aus": "مقفول",
+  "läuft": "شغال",
+  "fehlgeschlagen": "فشل",
+  "Behoben": "اتحلت",
+  "aktiv": "نشط",
+  "Meldung": "ملاحظة",
+  "Datenbank": "قاعدة البيانات",
+  "Hintergrund-Aufgaben": "المهام اللي في الخلفية",
+  "Läuft …": "شغال …",
+  "Start": "بدأوا",
+  "Art": "النوع",
+  "Ergebnis": "النتيجة",
+  "Details": "التفاصيل",
+  "Veröffentlichen": "نشر",
+  "Titel": "العنوان",
+  "Status": "الحالة",
+  "Öffentlich unter": "متاحة على",
+  "Gelöscht": "اتمسحت",
+  "Löschen": "مسح",
+  "Ausführen": "تطبيق",
+  "Kunde": "عميل",
+  "Begründung": "السبب",
+  "Neu": "جديد",
+  "Abgelehnt": "اترفض",
+  "Speichern": "حفظ",
+  "Adressen": "العناوين",
+  "Gespeichert": "اتحفظ",
+  "Freigeben": "استكمال",
+  "Eingang": "اتستلم",
+  "Adresse": "العنوان"
+} satisfies Catalog;

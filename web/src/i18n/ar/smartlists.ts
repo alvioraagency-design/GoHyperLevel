@@ -1,0 +1,37 @@
+import type { Catalog } from '../registry';
+
+/** Arabic – smartlists. Same message ids as en/smartlists.ts (German source text); anything missing falls back to English. */
+export default {
+  "Firma": "الشركة",
+  "Ort": "المدينة",
+  "Letzte Aktivität": "آخر نشاط",
+  "Sortieren": "ترتيب",
+  "Spalten": "الأعمدة",
+  "Nur für dich sichtbar": "ظاهرة ليك بس",
+  "Fürs Team · von {name}": "للفريق · من {name}",
+  "Fürs Team": "للفريق",
+  "Alle Kontakte": "كل جهات الاتصال",
+  "Smart Lists": "القوائم الذكية",
+  "Smart List gespeichert": "القائمة الذكية اتحفظت",
+  "Änderungen speichern": "احفظ التغييرات",
+  "Smart List": "قائمة ذكية",
+  "Verwalten": "إدارة",
+  "Neue Smart List": "قائمة ذكية جديدة",
+  "Speichern": "حفظ",
+  "Name": "الاسم",
+  "z. B. Heiße Leads aus Berlin": "مثلاً: عملاء مهتمين من برلين",
+  "Sichtbar für": "ظاهرة لـ",
+  "Das ganze Team": "الفريق كله",
+  "Nur mich": "أنا بس",
+  "Gespeichert werden Suche, Filter, Spalten und Sortierung.": "البحث والفلاتر والأعمدة والترتيب بيتحفظوا.",
+  "Gespeichert": "اتحفظ",
+  "Smart Lists verwalten": "إدارة القوائم الذكية",
+  "Aktionen": "الإجراءات",
+  "Name von „{name}“": "اسم “{name}”",
+  "von {name}": "من {name}",
+  "Umbenennen": "إعادة تسمية",
+  "Smart List „{name}“ löschen": "امسح القائمة الذكية “{name}”",
+  "Smart List „{name}“ löschen?": "تمسح القائمة الذكية “{name}”؟",
+  "Gelöscht": "اتمسحت",
+  "Löschen": "مسح"
+} satisfies Catalog;

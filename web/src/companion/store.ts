@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, currentLocation } from '../api';
+import { getLocale } from '../i18n';
 import { enterFocus } from '../focus/store';
 import type { Offer } from './live';
 
@@ -136,6 +137,8 @@ export function useCompanion(): CompanionState {
     void loadCompanion();
     return () => void subs.delete(f);
   }, []);
+  // In Arabic the built-in default name (German/English from the server) reads as "المساعد"; a name someone chose stays.
+  if (getLocale() === 'ar' && (state.name === 'Assistent' || state.name === 'Assistant')) return { ...state, name: 'المساعد' }; // i18n-ignore
   return state;
 }
 
