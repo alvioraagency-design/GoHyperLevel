@@ -7,6 +7,13 @@ var id='pf_'+CFG.id,form=document.getElementById(id),root=document.getElementByI
 $.root=root;$.form=form;$.steps=steps;$.btn=btn;$.err=err;$.done=document.getElementById(id+'_done');
 // state: the screen shown, the answer sent, a first move made (a submit in flight = the button is disabled)
 $.cur=0;$.sub=false;$.started=false;
+// visitor texts in the page's language (CFG.msg, only when not German)
+var M=$.msg=function(k,d){return CFG.msg&&CFG.msg[k]||d};
+// funnel carry-over (CFG.carry): the name and contact details of the step before arrive in the address fragment (#pf=…, never sent
+// to a server) – they fill the same fields here and go along with this step's answers, so both steps land on one contact.
+var CK=['first_name','last_name','name','email','phone'],carry={};
+try{var hm=/[#&]pf=([^&]+)/.exec(location.hash);if(hm)carry=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(hm[1])))))||{}}catch(x){carry={}}
+CK.forEach(function(k){if(typeof carry[k]!=='string')delete carry[k];else{var el=form.querySelector('[name="'+k+'"]');if(el&&!el.value)el.value=carry[k]}});
 // small event bus: parts listen with $.on, the base part announces with emit (a listener answering false vetoes the rest)
 $.on=function(n,f){(H[n]=H[n]||[]).push(f)};
 function emit(n,a,b){return(H[n]||[]).every(function(f){return f(a,b)!==false})}
@@ -28,14 +35,14 @@ function check(q,r){
   var t=q.getAttribute('data-type');
   if(q.hidden||t==='heading')return'';
   var v=r[q.getAttribute('data-name')];
-  if(v===undefined||v===''||(Array.isArray(v)&&!v.length))return q.getAttribute('data-req')==='1'?'Bitte ausfüllen.':'';
-  if(t==='email'&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(v)))return'Bitte eine gültige E-Mail-Adresse angeben.';
+  if(v===undefined||v===''||(Array.isArray(v)&&!v.length))return q.getAttribute('data-req')==='1'?M('req','Bitte ausfüllen.'):'';
+  if(t==='email'&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(v)))return M('email','Bitte eine gültige E-Mail-Adresse angeben.');
   if(t==='number'){
     var n=Number(String(v).replace(',','.'));
-    if(!isFinite(n))return'Bitte eine Zahl angeben.';
+    if(!isFinite(n))return M('num','Bitte eine Zahl angeben.');
     var lo=q.getAttribute('data-min'),hi=q.getAttribute('data-max');
-    if(lo!==null&&n<Number(lo))return'Mindestens '+lo+'.';
-    if(hi!==null&&n>Number(hi))return'Höchstens '+hi+'.'}
+    if(lo!==null&&n<Number(lo))return M('min','Mindestens ')+lo+'.';
+    if(hi!==null&&n>Number(hi))return M('max','Höchstens ')+hi+'.'}
   return''}
 function clearErr(q){q.removeAttribute('data-bad');var e=q.querySelector('.pf-err');if(e)e.textContent=''}
 $.clearErr=clearErr;
@@ -82,14 +89,17 @@ async function submit(){
     data._page=(window.top===window?location.href:document.referrer)||'';
     if(window.top===window)data._referrer=document.referrer||'';
     data._dur=Date.now()-t0;
+    CK.forEach(function(k){if(carry[k]&&!data[k])data[k]=carry[k]});
     emit('data',data);
-    var r=await fetch('/api/public/forms/'+CFG.id+'/submit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});
+    var r=await fetch('/api/public/forms/'+CFG.id+'/submit',{method:'POST',headers:CFG.lang?{'content-type':'application/json','x-pghl-lang':CFG.lang}:{'content-type':'application/json'},body:JSON.stringify(data)});
     var j=await r.json();
-    if(!r.ok)throw new Error(j.error||'Fehler');
+    if(!r.ok)throw new Error(j.error||M('err','Fehler'));
     $.sub=true;emit('sent',Date.now()-t0);
     var top=window.top||window,res=j.result;
     // on to the payment, the ending's address or the form's thank-you address
     var go=j.pay_url||(res?res.redirect_url:CFG.redirect);
+    if(go&&CFG.carry){var c={};CK.forEach(function(k){if(typeof data[k]==='string'&&data[k])c[k]=data[k].slice(0,200)});
+      if(Object.keys(c).length)go=go.split('#')[0]+'#pf='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(c)))))}
     if(go){top.location.href=go;return}
     form.hidden=true;
     if(res)emit('result',res);

@@ -1,10 +1,14 @@
 import { escapeHtml } from './template.js';
 
 /** Shell for the public, server-rendered pages (booking, forms, funnels, invoices, reviews). */
-export function publicPage(opts: { title: string; body: string; head?: string; color?: string; embed?: boolean; description?: string }): string {
+export function publicPage(opts: { title: string; body: string; head?: string; color?: string; embed?: boolean; description?: string; lang?: string }): string {
+  const lang = /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(opts.lang ?? '') ? opts.lang! : 'de';
+  // Arabic: right to left, with the Arabic font that ships with the app (web/public/fonts/ar).
+  const rtl = ['ar', 'fa', 'he', 'ur'].includes(lang.split('-')[0]);
+  const arabic = lang.split('-')[0] === 'ar';
   const color = /^#[0-9a-f]{3,8}$/i.test(opts.color ?? '') ? opts.color : '#2563eb';
   return `<!doctype html>
-<html lang="de">
+<html lang="${lang}"${rtl ? ' dir="rtl"' : ''}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -30,8 +34,10 @@ button[disabled] { opacity: .6; cursor: default; }
 .check { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; } .check input { width: auto; margin-top: 4px; }
 .error { color: #b91c1c; font-size: 14px; margin-top: 10px; }
 .ok { background: #ecfdf5; color: #065f46; padding: 14px 16px; border-radius: 10px; }
-table { width: 100%; border-collapse: collapse; } td, th { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+table { width: 100%; border-collapse: collapse; } td, th { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: start; }
 @media (max-width: 560px) { .card { padding: 20px; } .wrap { padding: ${opts.embed ? '4px' : '20px 12px'}; } }
+${arabic ? `@font-face { font-family: "PGHL Cairo"; src: url("/fonts/ar/cairo.woff2") format("woff2"); font-weight: 200 1000; font-display: swap; }
+body { font-family: "PGHL Cairo", Tahoma, "Segoe UI", "Noto Sans Arabic", system-ui, sans-serif; }` : ''}
 </style>
 ${opts.head ?? ''}
 </head>

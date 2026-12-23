@@ -45,7 +45,7 @@ export const siteTemplatesModule: Module = {
       const t = tplOr404(ctx.params.id);
       const slug = String(ctx.query.get('page') || t.pages[0].slug);
       const page = t.pages.find((p) => p.slug === slug) ?? t.pages[0];
-      const w: Wiring = { firma: 'Ihr Unternehmen', form_id: '', calendar_slug: '', product_id: '', collections: new Map((t.collections ?? []).map((c) => [c.preset, `preset:${c.preset}`])), pages: new Map(t.pages.map((p) => [p.slug, p.slug])), now: new Date() };
+      const w: Wiring = { firma: t.lang === 'ar' ? 'اسم شركتك' : 'Ihr Unternehmen', form_id: '', calendar_slug: '', product_id: '', collections: new Map((t.collections ?? []).map((c) => [c.preset, `preset:${c.preset}`])), pages: new Map(t.pages.map((p) => [p.slug, p.slug])), previewForms: t.forms, now: new Date() };
       const funnel = { id: '', location_id: ctx.locationId, slug: 'vorschau', domain: null, kind: t.kind, name: t.name, settings: settingsOf(t, w) };
       const pages = t.pages.map((p, i) => ({ id: p.slug, name: p.name, slug: p.slug, position: i, seo: p.seo ?? {}, layout: p.layout ?? {} }));
       const full = renderPage(app, funnel, { id: page.slug, name: page.name, slug: page.slug, seo: page.seo ? wireSeo(page.seo, w.firma) : {}, layout: page.layout ?? {}, blocks: cleanBlocks(wireBlocks(page.blocks as any, w)) }, page.slug === t.pages[0].slug, { preview: true, pages });
@@ -71,13 +71,14 @@ export const siteTemplatesModule: Module = {
       const b = ctx.body ?? {};
       const firma = str(b.name, 'Name', { max: 120 }) || (app.location(ctx.locationId)?.name ?? t.name);
       const fid = id();
-      const slug = uniqueSlug(b.slug || firma);
+      // An Arabic (or other non-Latin) name gives no Latin path: the template's id does (ar-medical-clinic → medical-clinic).
+      const slug = uniqueSlug(b.slug || (slugify(firma) && slugify(firma) !== 'seite' ? firma : t.id.replace(/^ar-/, '')));
       const notes: string[] = [];
       const loc = ctx.locationId;
 
       // What the account contributes: the chosen form / calendar / product – or a new form, when the template has a form.
       const own = (table: string, col: string, v: unknown) => (typeof v === 'string' && v ? db.get(`SELECT * FROM ${table} WHERE ${col} = ? AND location_id = ?`, v, loc) : undefined);
-      const wiring: Wiring = { firma, form_id: '', calendar_slug: '', product_id: '', collections: new Map(), pages: new Map(), now: new Date() };
+      const wiring: Wiring = { firma, form_id: '', calendar_slug: '', product_id: '', collections: new Map(), pages: new Map(), forms: new Map(), now: new Date() };
       let createdForm = false;
       if (t.needs.includes('form')) {
         const chosen = own('forms', 'id', b.form_id);
@@ -109,6 +110,15 @@ export const siteTemplatesModule: Module = {
             notes.push(`Das Formular konnte nicht angelegt werden (${(e as Error).message}): wähle in den Formular-Blöcken ein Formular aus.`);
           }
         }
+        // The funnel's own forms (one per form step), each in the site's language.
+        for (const [key, spec] of Object.entries(t.forms ?? {})) {
+          try {
+            const form = await callRoute(app, ctx, 'POST', '/api/forms', { name: `${firma} – ${spec.name}`, fields: spec.fields, settings: { ...spec.settings, ...(t.lang ? { lang: t.lang } : {}), tags: [...(Array.isArray(spec.settings.tags) ? spec.settings.tags : []), `vorlage:${t.id}`] } });
+            wiring.forms!.set(key, form.id);
+          } catch (e) {
+            notes.push(`Das Formular „${spec.name}“ konnte nicht angelegt werden (${(e as Error).message}): wähle im Formular-Block ein Formular aus.`);
+          }
+        }
         // pages first (ids), then collections (they hold block references), then the pages' blocks
         const pageIds = t.pages.map((p) => ({ ...p, pid: id() }));
         for (const p of pageIds) wiring.pages.set(p.slug, p.pid);
@@ -129,6 +139,43 @@ export const siteTemplatesModule: Module = {
           const f = db.get('SELECT * FROM funnels WHERE id = ?', fid)!;
           if (to) await callRoute(app, ctx, 'PATCH', `/api/forms/${wiring.form_id}`, { settings: { redirect_url: pageUrl(app, { ...f, settings: {} }, to) } });
         }
+        // Each funnel form sends people on to its next step.
+        for (const [key, spec] of Object.entries(t.forms ?? {})) {
+          const fid2 = wiring.forms!.get(key);
+          const to = spec.next && pageIds.find((p) => p.slug === spec.next);
+          if (fid2 && to) {
+            const f = db.get('SELECT * FROM funnels WHERE id = ?', fid)!;
+            await callRoute(app, ctx, 'PATCH', `/api/forms/${fid2}`, { settings: { redirect_url: pageUrl(app, { ...f, settings: {} }, to) } });
+          }
+        }
+        // Follow-up automations (WhatsApp, email, tasks): created as drafts – nothing runs until the owner switches them on.
+        const workflows: { id: string; name: string }[] = [];
+        if (b.workflows !== false && t.workflows?.length) {
+          const wfIds = new Map<string, string>();
+          const fill = (v: any): any => {
+            if (typeof v === 'string') {
+              if (v.startsWith('form:')) return wiring.forms!.get(v.slice(5)) ?? '';
+              if (v.startsWith('workflow:')) return wfIds.get(v.slice(9)) ?? '';
+              return v.replace(/\{\{firma\}\}/g, firma).replace(/\{\{page:([a-z0-9-]+)\}\}/g, (m: string, slug: string) => {
+                const to = pageIds.find((p) => p.slug === slug);
+                return to ? pageUrl(app, { ...db.get('SELECT * FROM funnels WHERE id = ?', fid)!, settings: {} }, to) : m;
+              });
+            }
+            if (Array.isArray(v)) return v.map(fill);
+            if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fill(x)]));
+            return v;
+          };
+          // workflows that others point at (workflow:<key>) are listed first in the template
+          for (const wf of t.workflows) {
+            try {
+              const created = await callRoute(app, ctx, 'POST', '/api/workflows', { name: fill(wf.name), trigger: fill(wf.trigger), steps: fill(wf.steps), settings: wf.settings ?? {} });
+              wfIds.set(wf.key, created.id);
+              workflows.push({ id: created.id, name: created.name });
+            } catch (e) {
+              notes.push(`Der Workflow „${wf.name}“ konnte nicht angelegt werden (${(e as Error).message}).`);
+            }
+          }
+        }
         // Legal pages: the generator fills them from the company data; without it the placeholders stay and say so.
         let legal: { applied: boolean; kinds: string[]; message: string } = { applied: false, kinds: [], message: '' };
         if (b.legal !== false && t.legal.length) {
@@ -147,7 +194,8 @@ export const siteTemplatesModule: Module = {
           url: pageUrl(app, f),
           template: t.id,
           pages: db.all('SELECT id, name, slug, position FROM funnel_pages WHERE funnel_id = ? ORDER BY position', fid),
-          wiring: { form_id: wiring.form_id, form_created: createdForm, calendar_slug: wiring.calendar_slug, product_id: wiring.product_id, collections: [...wiring.collections.values()] },
+          workflows,
+          wiring: { form_id: wiring.form_id, forms: [...wiring.forms!.values()], form_created: createdForm, calendar_slug: wiring.calendar_slug, product_id: wiring.product_id, collections: [...wiring.collections.values()] },
           legal,
           notes: localizeData({ notes }, dataLang(ctx.req), SITE_TEMPLATE_TEXTS, ['notes']).notes,
         };

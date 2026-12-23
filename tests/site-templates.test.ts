@@ -18,7 +18,7 @@ const get = async (path: string) => {
   const r = await t.api.raw(path, { headers: FF });
   return { status: r.status, body: await r.text(), headers: r.headers };
 };
-const wiring = (tpl: (typeof TEMPLATES)[number]) => ({ firma: 'Beispiel GmbH', form_id: 'FORMID', calendar_slug: 'kal', product_id: 'PRODID', collections: new Map((tpl.collections ?? []).map((c) => [c.preset, `COLL-${c.preset}`])), pages: new Map(tpl.pages.map((p) => [p.slug, `ID-${p.slug}`])), now: new Date('2026-10-05T10:00:00Z') });
+const wiring = (tpl: (typeof TEMPLATES)[number]) => ({ firma: 'Beispiel GmbH', form_id: 'FORMID', calendar_slug: 'kal', product_id: 'PRODID', collections: new Map((tpl.collections ?? []).map((c) => [c.preset, `COLL-${c.preset}`])), pages: new Map(tpl.pages.map((p) => [p.slug, `ID-${p.slug}`])), forms: new Map(Object.keys(tpl.forms ?? {}).map((k) => [k, `FORM-${k}`])), now: new Date('2026-10-05T10:00:00Z') });
 
 describe('template gallery data', () => {
   it('has at least 20 templates, each with pages, a category and its legal pages', () => {
@@ -30,7 +30,9 @@ describe('template gallery data', () => {
       expect(new Set(x.pages.map((p) => p.slug)).size, `${x.id}: page paths unique`).toBe(x.pages.length);
       for (const kind of x.legal) expect(x.pages.some((p) => p.slug === kind), `${x.id} has a ${kind} page`).toBe(true);
       expect(x.description.length, x.id).toBeGreaterThan(30);
-      expect(x.legal, x.id).toEqual(expect.arrayContaining(['impressum', 'datenschutz']));
+      // German-law pages for the German templates; the Arabic funnels bring an Arabic privacy page instead
+      if (x.lang === 'ar') expect(x.pages.some((p) => p.slug === 'privacy'), x.id).toBe(true);
+      else expect(x.legal, x.id).toEqual(expect.arrayContaining(['impressum', 'datenschutz']));
       // sales templates carry the withdrawal information
       if (x.needs.includes('product') && x.id !== 'verein') expect(x.legal, x.id).toContain('widerruf');
       expect(templateMeta(x).pages.length).toBe(x.pages.length);

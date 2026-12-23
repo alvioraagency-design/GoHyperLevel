@@ -186,6 +186,14 @@ export function storeSubmission(app: App, plan: Plan, meta: { ip?: string } = {}
     else if ((CONTACT_FIELDS as readonly string[]).includes(f.name) || f.name === 'name') contactInput[f.name] = asText(val);
     else if (f.name.startsWith('custom.')) contactInput.custom[f.name.slice(7)] = asText(val);
   }
+  // Funnel carry-over (settings.carry): a later step of a funnel sends the name and contact details of the step before along
+  // (fields it does not ask itself), so both steps land on the same contact.
+  if (s.carry) {
+    for (const k of ['first_name', 'last_name', 'name', 'email', 'phone'] as const) {
+      const v = raw[k];
+      if (contactInput[k] === undefined && typeof v === 'string' && v.trim() && !reached.some((f) => f.name === k)) contactInput[k] = v.trim().slice(0, 200);
+    }
+  }
   const utm = Object.fromEntries(Object.entries(raw).filter(([k]) => k.startsWith('_utm_') || k === '_gclid' || k === '_fbclid' || k === '_page' || k === '_ab').map(([k, v]) => [k.slice(1), String(v).slice(0, 500)]));
   // Scoring: the points, the calculators and the ending the score led to.
   const scored = !!(s.variables?.length || s.endings?.length || reached.some((f) => f.points || f.weight || f.type === 'calculator'));

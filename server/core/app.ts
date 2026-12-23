@@ -411,7 +411,7 @@ async function handleRequest(app: App, req: IncomingMessage, res: ServerResponse
 
   if (isPublicApi) {
     res.setHeader('access-control-allow-origin', '*');
-    res.setHeader('access-control-allow-headers', 'content-type');
+    res.setHeader('access-control-allow-headers', 'content-type, x-pghl-lang');
     if (method === 'OPTIONS') return void res.writeHead(204).end();
   }
 

@@ -1,4 +1,5 @@
 import { escapeHtml } from '../core/template.js';
+import { baseLang, formMessages, pt } from './public-text.js';
 import type { FormField } from './form-fields.js';
 import { buildScreens, clientSpec, leanSpec, type FormMode } from './form-logic.js';
 import { formScript, formStyle, planRuntime } from './form-runtime.js';
@@ -12,6 +13,8 @@ import { luminance, themeOf, themeVars } from './form-themes.js';
  */
 
 export interface FormRuntime {
+  /** Language of the visitor texts (set by renderForm from the form or the page around it). */
+  lang?: string;
   /** Turnstile site key, when the form is protected by a captcha and the sub-account has keys. */
   captcha?: { site_key: string } | null;
   /** A workflow listens for abandoned entries of this form: the page reports e-mail and phone as they are typed. */
@@ -37,7 +40,7 @@ function control(f: FormField, rt: FormRuntime, tf: boolean): string {
     case 'textarea':
       return `<textarea id="${id}" name="${nm}"${req}${ph}></textarea>`;
     case 'select':
-      return `<select id="${id}" name="${nm}"${req}><option value="">Bitte wählen…</option>${opts.map((o) => `<option>${escapeHtml(o)}</option>`).join('')}</select>`;
+      return `<select id="${id}" name="${nm}"${req}><option value="">${escapeHtml(f.placeholder || pt(rt.lang, 'form_choose'))}</option>${opts.map((o) => `<option>${escapeHtml(o)}</option>`).join('')}</select>`;
     case 'radio':
       return `<div class="pf-opts" role="radiogroup" aria-labelledby="L_${id}">${opts.map((o, i) => `<label class="pf-opt"><input type="radio" name="${nm}" value="${escapeHtml(o)}">${KEY(i, tf)}<span>${escapeHtml(o)}</span></label>`).join('')}</div>`;
     case 'checkbox':
@@ -47,10 +50,10 @@ function control(f: FormField, rt: FormRuntime, tf: boolean): string {
     case 'consent':
       return `<label class="pf-opt"><input type="checkbox" name="${nm}" value="ja"><span>${escapeHtml(f.label)}</span></label>`;
     case 'file':
-      return `<input id="${id}" type="file" name="${nm}" accept="${escapeHtml(f.placeholder || 'image/*,application/pdf,.doc,.docx,.xls,.xlsx,.zip,.txt,.csv')}"><small class="pf-muted">max. 5 MB</small>`;
+      return `<input id="${id}" type="file" name="${nm}" accept="${escapeHtml(f.placeholder || 'image/*,application/pdf,.doc,.docx,.xls,.xlsx,.zip,.txt,.csv')}"><small class="pf-muted">${baseLang(rt.lang) === 'ar' ? 'بحد أقصى 5 ميجا' : 'max. 5 MB'}</small>`;
     case 'rating': {
       const max = f.max ?? 5;
-      return `<div class="pf-stars" role="radiogroup" aria-labelledby="L_${id}">${Array.from({ length: max }, (_v, i) => `<button type="button" role="radio" aria-checked="false" data-v="${i + 1}" aria-label="${i + 1} von ${max} Sternen">★</button>`).join('')}</div><input type="hidden" name="${nm}" value="">`;
+      return `<div class="pf-stars" role="radiogroup" aria-labelledby="L_${id}">${Array.from({ length: max }, (_v, i) => `<button type="button" role="radio" aria-checked="false" data-v="${i + 1}" aria-label="${i + 1} / ${max} ★">★</button>`).join('')}</div><input type="hidden" name="${nm}" value="">`;
     }
     case 'nps':
     case 'scale': {
@@ -111,6 +114,8 @@ function question(f: FormField, rt: FormRuntime, tf: boolean): string {
 export interface RenderOptions {
   /** The form is the whole page (/f/<id>): the first question takes the focus, the screen is full height. */
   standalone?: boolean;
+  /** Language of the page around the form (site language); the form's own `settings.lang` wins. Decides the texts visitors read. */
+  lang?: string;
 }
 
 /** The form as an HTML fragment (used on its own page and inside funnel pages). */
@@ -118,7 +123,7 @@ export function renderForm(form: any, opts: RenderOptions = {}): string {
   const s = form.settings ?? {};
   const mode: FormMode = s.mode === 'typeform' ? 'typeform' : 'classic';
   const tf = mode === 'typeform';
-  const rt: FormRuntime = form.runtime ?? {};
+  const rt: FormRuntime = { ...(form.runtime ?? {}), lang: baseLang(s.lang || opts.lang) };
   const theme = themeOf(s);
   const fields: FormField[] = form.fields;
   const screens = buildScreens(fields, mode);
@@ -126,7 +131,8 @@ export function renderForm(form: any, opts: RenderOptions = {}): string {
   const fid = `pf_${form.id}`;
   const showProgress = s.show_progress !== false && (tf || screens.length > 1);
   const danger = luminance(theme.card) < 0.4 ? '#fca5a5' : '#b91c1c';
-  const submitText = String(s.submit_text || 'Absenden');
+  const lang = baseLang(s.lang || opts.lang);
+  const submitText = String(s.submit_text || pt(lang, 'form_submit'));
   const welcome = s.welcome && (s.welcome.title || s.welcome.text) ? s.welcome : null;
   const plan = planRuntime({ fields, settings: s, mode, screens: screens.length, welcome: !!welcome, progress: showProgress, standalone: !!opts.standalone, captcha: !!rt.captcha?.site_key, partial: !!rt.partial });
   const multi = plan.js.includes('nav');
@@ -135,27 +141,29 @@ export function renderForm(form: any, opts: RenderOptions = {}): string {
     id: form.id,
     ...(tf ? { tf: true, ...(s.auto_advance !== false ? { auto: true } : {}), ...(opts.standalone ? { standalone: true } : {}) } : {}),
     ...(s.redirect_url ? { redirect: s.redirect_url } : {}),
+    ...(s.carry ? { carry: true } : {}),
     ...(multi && submitText !== 'Absenden' ? { submit: submitText } : {}),
+    ...(formMessages(lang) ? { msg: formMessages(lang), lang } : {}),
     ...(rt.captcha?.site_key ? { ts: rt.captcha.site_key } : {}),
   };
   const spec = plan.rules ? leanSpec(clientSpec(fields, s, mode), plan.formulas) : null;
   // a form with one screen needs no "back" and says what the button does from the start
-  const next = multi ? (tf ? 'OK' : 'Weiter') : submitText;
+  const next = multi ? (tf ? 'OK' : pt(lang, 'form_next')) : submitText;
   return `
 <div id="${rid}" class="pf pf-${tf ? 'tf' : 'classic'}${opts.standalone ? ' pf-standalone' : ''}" style="${escapeHtml(themeVars(theme))};--pf-danger:${danger}">
 <style>${formStyle(plan)}</style>
 <div class="pf-inner">
-${showProgress ? '<div class="pf-progress" role="progressbar" aria-label="Fortschritt"><div class="pf-bar"><i></i></div><span class="pf-count"></span></div>' : ''}
-${welcome ? `<section class="pf-welcome"><h1>${escapeHtml(welcome.title)}</h1>${welcome.text ? `<p>${escapeHtml(welcome.text)}</p>` : ''}<button type="button" class="pf-start">${escapeHtml(welcome.button || 'Los geht’s')}</button></section>` : ''}
+${showProgress ? `<div class="pf-progress" role="progressbar" aria-label="${pt(lang, 'form_progress')}"><div class="pf-bar"><i></i></div><span class="pf-count"></span></div>` : ''}
+${welcome ? `<section class="pf-welcome"><h1>${escapeHtml(welcome.title)}</h1>${welcome.text ? `<p>${escapeHtml(welcome.text)}</p>` : ''}<button type="button" class="pf-start">${escapeHtml(welcome.button || pt(lang, 'form_start'))}</button></section>` : ''}
 <form id="${fid}" class="pghl-form" novalidate>
   <div class="pf-stack">${screens.map((sc, i) => `<section class="pghl-step" data-step="${i}" data-state="${i ? 'after' : 'active'}">${sc.fields.map((f) => question(f, rt, tf)).join('\n')}</section>`).join('\n')}</div>
   <input type="text" name="_hp" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
   ${rt.captcha?.site_key ? '<div class="pf-captcha" hidden></div>' : ''}
-  <div class="pf-nav">${multi ? '<button type="button" class="pf-back" hidden>Zurück</button>' : ''}<button type="button" class="pf-next">${escapeHtml(next)}</button>${tf ? '<span class="pf-hintkey">Drücke <kbd>Enter ↵</kbd></span>' : ''}</div>
+  <div class="pf-nav">${multi ? `<button type="button" class="pf-back" hidden>${pt(lang, 'form_back')}</button>` : ''}<button type="button" class="pf-next">${escapeHtml(next)}</button>${tf ? `<span class="pf-hintkey">${pt(lang, 'form_enter')} <kbd>Enter ↵</kbd></span>` : ''}</div>
   <div class="error" data-err role="alert"></div>
 </form>
-<div id="${fid}_done" class="pf-done" hidden>${escapeHtml(s.thank_you || 'Danke! Wir melden uns in Kürze.')}</div>
-<noscript><p class="error">Bitte JavaScript einschalten, um das Formular abzusenden.</p></noscript>
+<div id="${fid}_done" class="pf-done" hidden>${escapeHtml(s.thank_you || pt(lang, 'form_thanks'))}</div>
+<noscript><p class="error">${pt(lang, 'form_noscript')}</p></noscript>
 </div>
 </div>
 ${rt.captcha?.site_key ? `<script src="${TURNSTILE_SRC}" async defer data-category="necessary"></script>` : ''}

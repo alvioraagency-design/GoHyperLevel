@@ -118,6 +118,16 @@ export const siteFontsModule: Module = {
       return { body, heading, families: fam };
     });
 
+    /** The Arabic fonts that ship with the app (web/public/fonts/ar): CORS too, published pages run in a sandbox without an origin. */
+    router.get('/fonts/ar/:file', 'public', (ctx) => {
+      const file = String(ctx.params.file);
+      if (!/^[a-z0-9-]+\.woff2$/.test(file)) throw notFound();
+      // the build copies web/public into the web dir; a dev server without a build reads the sources
+      const path = [join(app.config.webDir, 'fonts', 'ar', file), join(process.cwd(), 'web', 'public', 'fonts', 'ar', file)].find((x) => existsSync(x));
+      if (!path) throw notFound();
+      return { __raw: true, status: 200, headers: { 'content-type': 'font/woff2', 'cache-control': 'public, max-age=31536000, immutable', 'access-control-allow-origin': '*' }, body: readFileSync(path) };
+    });
+
     /** The files: long cache, CORS for pages on connected domains. */
     router.get('/site-fonts/:file', 'public', (ctx) => {
       const row = db.get<any>('SELECT file, format FROM site_fonts WHERE file = ?', ctx.params.file);

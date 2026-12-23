@@ -26,6 +26,10 @@ export function sitePages(app: App, funnelId: string): any[] {
 }
 
 const LANG = /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/;
+/** Languages written right to left: the page gets `dir="rtl"` (the CSS uses logical properties, so it mirrors by itself). */
+export const RTL_LANGS = new Set(['ar', 'fa', 'he', 'ur', 'ps', 'ku', 'sd', 'yi', 'dv']);
+export const isRtl = (lang: string): boolean => RTL_LANGS.has(String(lang).split('-')[0].toLowerCase());
+
 export const langOf = (funnel: any, page: any): string => {
   const l = String(page?.layout?.lang || funnel?.settings?.languages?.default || 'de');
   return LANG.test(l) ? l : 'de';
@@ -116,12 +120,12 @@ export const CHROME_CSS = `
 .gh .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.15em;color:var(--text);text-decoration:none;min-height:44px}.gh .brand img{height:34px;width:auto}
 .gn{flex:1}.gn ul{list-style:none;margin:0;padding:0;display:flex;gap:4px;flex-wrap:wrap}.gn li{position:relative}
 .gn a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;color:var(--text);text-decoration:none;font-weight:600;border-radius:var(--r-sm)}.gn a:hover,.gn a[aria-current]{color:var(--c-brand)}
-.gn li ul{display:none;position:absolute;left:0;top:100%;min-width:200px;background:var(--c-bg);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--sh-md);padding:6px;flex-direction:column;z-index:30}
+.gn li ul{display:none;position:absolute;inset-inline-start:0;top:100%;min-width:200px;background:var(--c-bg);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--sh-md);padding:6px;flex-direction:column;z-index:30}
 .gn li.has-sub:hover>ul,.gn li.has-sub:focus-within>ul{display:flex}
 .gh form.gs{display:flex;gap:6px}.gh form.gs input{width:150px;min-height:44px}.gh form.gs button{min-height:44px}
 .gl{display:flex;gap:4px}.gl a{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;color:var(--muted);text-decoration:none;font-weight:600}.gl a[aria-current]{color:var(--c-brand)}
-.nt{display:none;margin-left:auto;background:transparent;color:var(--text);border:1px solid var(--line);min-width:44px;min-height:44px;font-size:1.3em;padding:0}
-@media (max-width:820px){.nt{display:inline-flex;align-items:center;justify-content:center}.ghi{flex-wrap:wrap}.js .gn,.js .gh .cta-h,.js .gh form.gs{display:none}.js .gh.open .gn{display:block;flex-basis:100%}.js .gh.open .cta-h,.js .gh.open form.gs{display:flex}.gn ul{flex-direction:column}.gn li ul{display:flex;position:static;border:0;box-shadow:none;padding:0 0 0 14px}}
+.nt{display:none;margin-inline-start:auto;background:transparent;color:var(--text);border:1px solid var(--line);min-width:44px;min-height:44px;font-size:1.3em;padding:0}
+@media (max-width:820px){.nt{display:inline-flex;align-items:center;justify-content:center}.ghi{flex-wrap:wrap}.js .gn,.js .gh .cta-h,.js .gh form.gs{display:none}.js .gh.open .gn{display:block;flex-basis:100%}.js .gh.open .cta-h,.js .gh.open form.gs{display:flex}.gn ul{flex-direction:column}.gn li ul{display:flex;position:static;border:0;box-shadow:none;padding:0;padding-inline-start:14px}}
 .gf{background:var(--c-surface);margin-top:0;padding:40px 0 26px;color:var(--text)}.gfi{max-width:1100px;margin:0 auto;padding:0 20px}
 .gfc{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:24px;margin-bottom:24px}.gfc h2{font-size:1em;margin:0 0 .5em}.gfc ul{list-style:none;margin:0;padding:0}.gfc a{display:inline-block;padding:.3em 0;min-height:24px;color:var(--text)}
 .gfb{border-top:1px solid var(--line);padding-top:16px;font-size:.88em;color:var(--muted);display:flex;gap:8px 20px;flex-wrap:wrap;justify-content:space-between}.gfb a{color:inherit;display:inline-block;padding:.35em 0;min-height:24px}.gfb p{margin:0}
@@ -198,7 +202,7 @@ img{max-width:100%;height:auto}a{color:var(--lk,var(--c-brand))}
 input,select,textarea{min-height:44px;font-size:1rem}
 .blk .in{max-width:860px;margin:0 auto;padding:0 20px}.blk .in.wide{max-width:1100px}
 .blk h2{font-size:var(--fs-3)}.muted{color:var(--muted)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px;text-align:left}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px;text-align:start}
 hr{border:0;border-top:1px solid var(--line)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 `;
@@ -249,7 +253,7 @@ export function renderPage(app: App, funnel: any, page: any, isFirst = false, o:
   const doc = publicPage({ title: seo.title || page.name, description: seo.description || s.description, body, head, color: env.tokens.colors.brand });
   // The editor's preview cannot run the page's script (the app's policy covers its frames): it shows the page the way scripts leave it – menu folded on phones.
   // The shared page shell's own rules (forms, buttons) are minified like the rest.
-  return doc.replace('<html lang="de">', `<html lang="${env.lang}"${o.preview ? ' class="js"' : ''}>`).replace(/<style>([\s\S]*?)<\/style>/, (_m, css) => `<style>${minify(css)}</style>`);
+  return doc.replace('<html lang="de">', `<html lang="${env.lang}"${isRtl(env.lang) ? ' dir="rtl"' : ''}${o.preview ? ' class="js"' : ''}>`).replace(/<style>([\s\S]*?)<\/style>/, (_m, css) => `<style>${minify(css)}</style>`);
 }
 
 /** Tokens, base rules, the CSS of the block types the page uses, its per-element rules – minified, in this order. */
@@ -258,6 +262,8 @@ function styles(app: App, env: BlockEnv, s: Record<string, any>, chrome: boolean
   let css = tokensCss(t) + BASE_CSS + blockCss(app, env.used) + (chrome ? CHROME_CSS : '');
   css = minify(css) + minify(env.rules.css());
   if (/\bhd-[dtp]\b/.test(mainHtml)) css += HIDE_CSS;
+  // Arabic and other right-to-left scripts: no tightened letters (it breaks the joined letters) and more room between lines.
+  if (isRtl(env.lang)) css += 'h1,h2,h3,h4{letter-spacing:0;line-height:1.35;hyphens:manual}body{line-height:1.8}';
   // The older free-text font setting still works on top of the token fonts.
   if (s.font) css += `body{font-family:${escapeHtml(String(s.font)).replace(/[;{}]/g, '')}, system-ui, sans-serif}`;
   return css;

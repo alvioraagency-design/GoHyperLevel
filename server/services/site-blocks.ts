@@ -5,6 +5,7 @@ import { escapeHtml } from '../core/template.js';
 import { getForm, renderForm } from '../modules/forms.js';
 import { cssUrl, videoEmbed } from './markdown.js';
 import { resolveHref, safeUrl } from './site-url.js';
+import { pt, ptList } from './public-text.js';
 import { Rules, cid, colorCss, colorHex, contrast, hideClasses, readableOn, type Tokens } from './site-style.js';
 
 /**
@@ -177,6 +178,16 @@ export function wrap(env: BlockEnv, b: Block, bare: boolean, content: string, o:
 }
 
 const btn = (env: BlockEnv, text: string, url: string, cls = '') => (text ? `<a class="btn${cls ? ` ${cls}` : ''}" href="${escapeHtml(resolveHref(env, url))}">${escapeHtml(text)}</a>` : '');
+/** `&next=<path>` for a booking block that leads on to a page of the funnel after the booking (the funnel's next step). */
+const nextPath = (env: BlockEnv, to: unknown): string => {
+  if (typeof to !== 'string' || !to.startsWith('page:')) return '';
+  try {
+    const u = new URL(resolveHref(env, to), 'http://x');
+    return `&next=${encodeURIComponent(u.pathname)}`;
+  } catch {
+    return '';
+  }
+};
 const heading2 = (t: unknown) => (t ? `<h2>${escapeHtml(String(t))}</h2>` : '');
 
 // --- the classic blocks -----------------------------------------------------------------------------------------------
@@ -197,7 +208,7 @@ const CORE: BlockDef[] = [
       return wrap(env, b, o.bare, `<h${lvl}>${escapeHtml(b.text ?? '')}</h${lvl}>`);
     },
   },
-  { type: 'text', css: `.prose{font-size:1.05em}.prose p{margin:0 0 .85em}.prose ul{padding-left:1.2em}.prose a{text-decoration:underline;text-underline-offset:2px}`, render: (env, b, o) => wrap(env, b, o.bare, `<div class="prose">${miniMarkdown(b.text ?? '', (u) => resolveHref(env, u))}</div>`) },
+  { type: 'text', css: `.prose{font-size:1.05em}.prose p{margin:0 0 .85em}.prose ul{padding-inline-start:1.2em}.prose a{text-decoration:underline;text-underline-offset:2px}`, render: (env, b, o) => wrap(env, b, o.bare, `<div class="prose">${miniMarkdown(b.text ?? '', (u) => resolveHref(env, u))}</div>`) },
   {
     type: 'image',
     render: (env, b, o) => {
@@ -231,23 +242,28 @@ const CORE: BlockDef[] = [
   },
   {
     type: 'form',
-    css: `.form-card{text-align:left;max-width:560px;margin:0 auto;padding:1.4em;background:var(--c-bg);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--sh-sm)}`,
+    css: `.form-card{text-align:start;max-width:560px;margin:0 auto;padding:1.4em;background:var(--c-bg);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--sh-sm)}`,
     render: (env, b, o) => {
       const found = b.form_id ? getForm(env.app, b.form_id) : undefined;
       // A page only ever shows forms of its own sub-account.
       const f = found && (!env.locationId || found.location_id === env.locationId) ? found : undefined;
       // In the editor and in template previews a block without a form shows how it will look (a form that does nothing).
+      // A template preview shows the template's own form (nothing is sent: there is no such form yet).
+      if (!f && env.preview && b.preview_form && Array.isArray(b.preview_form.fields)) {
+        const pf = { id: `pv_${cid(b.id)}`, location_id: env.locationId, fields: b.preview_form.fields, settings: b.preview_form.settings ?? {} };
+        return wrap(env, b, o.bare, `<div class="card form-card">${b.heading ? `<h2>${escapeHtml(b.heading)}</h2>` : ''}${renderForm(pf, { lang: env.lang })}</div>`);
+      }
       if (!f && env.preview && !b.form_id) {
         const k = cid(b.id);
         return wrap(env, b, o.bare, `<div class="card form-card">${b.heading ? `<h2>${escapeHtml(b.heading)}</h2>` : ''}<form onsubmit="return false" aria-label="Beispiel-Formular"><label for="${k}n">Vorname</label><input id="${k}n" type="text" autocomplete="given-name"><label for="${k}e">E-Mail</label><input id="${k}e" type="email" autocomplete="email"><p style="margin:16px 0 0"><button type="button">Absenden</button></p></form><p class="muted" style="font-size:.8em;margin:.8em 0 0">Vorschau – hier erscheint dein Formular.</p></div>`);
       }
-      return wrap(env, b, o.bare, f ? `<div class="card form-card">${b.heading ? `<h2>${escapeHtml(b.heading)}</h2>` : ''}${renderForm(f)}</div>` : env.preview ? '<p class="muted">Formular wählen</p>' : '');
+      return wrap(env, b, o.bare, f ? `<div class="card form-card">${b.heading ? `<h2>${escapeHtml(b.heading)}</h2>` : ''}${renderForm(f, { lang: env.lang })}</div>` : env.preview ? '<p class="muted">Formular wählen</p>' : '');
     },
   },
   {
     type: 'calendar',
     render: (env, b, o) =>
-      wrap(env, b, o.bare, b.calendar_slug ? `<iframe src="/book/${encodeURIComponent(b.calendar_slug)}?embed=1" title="${escapeHtml(String(b.title || 'Terminbuchung'))}" loading="lazy" style="width:100%;min-height:720px;border:0"></iframe>` : env.preview ? `<div class="card" style="min-height:300px;display:grid;place-items:center;text-align:center"><p class="muted">Vorschau – hier erscheint dein Terminkalender.</p></div>` : '', { wide: true }),
+      wrap(env, b, o.bare, b.calendar_slug ? `<iframe id="cal_${cid(b.id)}" src="/book/${encodeURIComponent(b.calendar_slug)}?embed=1${env.lang && env.lang !== 'de' ? `&lang=${encodeURIComponent(env.lang)}` : ''}${nextPath(env, b.next_page)}" title="${escapeHtml(String(b.title || pt(env.lang, 'cal_title')))}" loading="lazy" style="width:100%;min-height:720px;border:0"></iframe><script>(function(){var h=location.hash;if(/[#&]pf=/.test(h)){var f=document.getElementById('cal_${cid(b.id)}');if(f)f.src=f.src.split('#')[0]+h}})()</script>` : env.preview ? `<div class="card" style="min-height:300px;display:grid;place-items:center;text-align:center"><p class="muted">${escapeHtml(pt(env.lang, 'cal_preview'))}</p></div>` : '', { wide: true }),
   },
   {
     type: 'features',
@@ -264,12 +280,12 @@ const CORE: BlockDef[] = [
   },
   {
     type: 'faq',
-    css: `details{border:1px solid var(--line);border-radius:var(--r-md);padding:.85em 1.1em;margin:.6em 0;text-align:left;background:var(--c-bg)}summary{font-weight:600;cursor:pointer;min-height:24px}details[open] summary{margin-bottom:.5em}details p{margin:0 0 .6em}`,
+    css: `details{border:1px solid var(--line);border-radius:var(--r-md);padding:.85em 1.1em;margin:.6em 0;text-align:start;background:var(--c-bg)}summary{font-weight:600;cursor:pointer;min-height:24px}details[open] summary{margin-bottom:.5em}details p{margin:0 0 .6em}`,
     render: (env, b, o) => wrap(env, b, o.bare, `${heading2(b.heading)}${list(b.items).map((it) => `<details><summary>${escapeHtml(it.q ?? '')}</summary><div>${miniMarkdown(it.a ?? '', (u) => resolveHref(env, u))}</div></details>`).join('')}`),
   },
   {
     type: 'pricing',
-    css: `.price{padding:1.3em;background:var(--c-bg);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--sh-sm)}.price h3{margin:0}.price .amount{font-size:var(--fs-3);font-weight:700;margin:.2em 0 .4em}.price ul{padding-left:1.1em}`,
+    css: `.price{padding:1.3em;background:var(--c-bg);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--sh-sm)}.price h3{margin:0}.price .amount{font-size:var(--fs-3);font-weight:700;margin:.2em 0 .4em}.price ul{padding-inline-start:1.1em}`,
     render: (env, b, o) =>
       wrap(env, b, o.bare, `${heading2(b.heading)}<div class="grid">${list(b.items)
         .map(
@@ -293,7 +309,7 @@ const CORE: BlockDef[] = [
         env,
         b,
         o.bare,
-        `<div class="countdown" id="${c}" role="timer" aria-label="Countdown"></div><script>(function(){const e=document.getElementById('${c}'),u=${until};function t(){let s=Math.max(0,Math.floor((u-Date.now())/1000));const d=Math.floor(s/86400);s%=86400;const h=Math.floor(s/3600);s%=3600;const m=Math.floor(s/60);s%=60;e.innerHTML=[[d,'Tage'],[h,'Std'],[m,'Min'],[s,'Sek']].map(([v,l])=>'<div><b>'+String(v).padStart(2,'0')+'</b><span>'+l+'</span></div>').join('')}t();setInterval(t,1000)})()</script>`,
+        `<div class="countdown" id="${c}" role="timer" aria-label="Countdown"></div><script>(function(){const e=document.getElementById('${c}'),u=${until};function t(){let s=Math.max(0,Math.floor((u-Date.now())/1000));const d=Math.floor(s/86400);s%=86400;const h=Math.floor(s/3600);s%=3600;const m=Math.floor(s/60);s%=60;e.innerHTML=${JSON.stringify(ptList(env.lang, 'cd_units')).replace(/</g, '\\u003c')}.map((l,i)=>[[d,h,m,s][i],l]).map(([v,l])=>'<div><b>'+String(v).padStart(2,'0')+'</b><span>'+l+'</span></div>').join('')}t();setInterval(t,1000)})()</script>`,
       );
     },
   },
@@ -337,7 +353,7 @@ const CORE: BlockDef[] = [
   },
   {
     type: 'steps',
-    css: `.steps{list-style:none;counter-reset:s;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;text-align:left}.steps li{counter-increment:s;position:relative;padding-top:3em}.steps li::before{content:counter(s);position:absolute;top:0;left:0;width:2.3em;height:2.3em;border-radius:50%;background:var(--c-brand);color:var(--c-on-brand);display:grid;place-items:center;font-weight:700}.steps h3{margin:0 0 .2em;font-size:var(--fs-1)}.steps p{margin:0}`,
+    css: `.steps{list-style:none;counter-reset:s;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;text-align:start}.steps li{counter-increment:s;position:relative;padding-top:3em}.steps li::before{content:counter(s);position:absolute;top:0;inset-inline-start:0;width:2.3em;height:2.3em;border-radius:50%;background:var(--c-brand);color:var(--c-on-brand);display:grid;place-items:center;font-weight:700}.steps h3{margin:0 0 .2em;font-size:var(--fs-1)}.steps p{margin:0}`,
     render: (env, b, o) =>
       wrap(env, b, o.bare, `${heading2(b.heading)}<ol class="steps">${list(b.items, 8).map((it) => `<li><h3>${escapeHtml(it.title ?? '')}</h3><p>${escapeHtml(it.text ?? '')}</p></li>`).join('')}</ol>`, { wide: true }),
   },

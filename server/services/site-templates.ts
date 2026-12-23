@@ -1,6 +1,7 @@
 import type { Block } from './site-blocks.js';
 import { cleanSiteSettings } from './site-settings.js';
 import { FUNNEL_TEMPLATES } from './site-templates-funnels.js';
+import { AR_FUNNEL_TEMPLATES } from './site-templates-funnels-ar.js';
 import { SITE_TEMPLATES } from './site-templates-sites.js';
 import type { FormKind, SiteTemplate } from './site-templates-kit.js';
 
@@ -10,8 +11,8 @@ import type { FormKind, SiteTemplate } from './site-templates-kit.js';
  * the site's name, dates for countdowns, links `page:<path>` → `page:<id>`).
  */
 
-export const TEMPLATES: SiteTemplate[] = [...SITE_TEMPLATES, ...FUNNEL_TEMPLATES];
-export const CATEGORIES = ['Dienstleistung', 'Handwerk & Lokal', 'Gesundheit', 'Immobilien', 'Verkauf & Kurse', 'Events & Webinare', 'Lead-Funnel', 'Persönlich'];
+export const TEMPLATES: SiteTemplate[] = [...AR_FUNNEL_TEMPLATES, ...SITE_TEMPLATES, ...FUNNEL_TEMPLATES];
+export const CATEGORIES = ['السوق العربي', 'Dienstleistung', 'Handwerk & Lokal', 'Gesundheit', 'Immobilien', 'Verkauf & Kurse', 'Events & Webinare', 'Lead-Funnel', 'Persönlich'];
 export const templateOf = (id: unknown) => TEMPLATES.find((t) => t.id === id);
 
 export function templateMeta(t: SiteTemplate) {
@@ -65,6 +66,10 @@ export interface Wiring {
   collections: Map<string, string>;
   /** page path → page id */
   pages: Map<string, string>;
+  /** key of a template form (`form:<key>`) → id of the form created for it */
+  forms?: Map<string, string>;
+  /** template previews: the template's own form specs, shown as a form that sends nothing */
+  previewForms?: Record<string, { name: string; fields: Block[]; settings: Record<string, any> }>;
   now: Date;
 }
 
@@ -80,6 +85,8 @@ export function settingsOf(t: SiteTemplate, w: Pick<Wiring, 'firma' | 'pages'>):
     footer: { enabled: true, text: (t.footer?.text ?? '© {{firma}}').replace('{{firma}}', w.firma), columns: (t.footer?.columns ?? []).map((c) => ({ title: c.title, links: items(c.links) })) },
     menus: t.menu ? { main: items(t.menu) } : {},
     search: { enabled: !!t.search },
+    ...(t.lang ? { languages: { default: t.lang, list: [] } } : {}),
+    ...(t.css ? { head_code: `<style>${t.css}</style>` } : {}),
   };
   const s = cleanSiteSettings(patch, {});
   if (brand) s.color = brand;
@@ -108,6 +115,11 @@ export function wireBlocks(blocks: Block[], w: Wiring): Block[] {
       const out: Record<string, any> = {};
       for (const [k, x] of Object.entries(v)) {
         if (k === 'form_id' && x === '') out[k] = w.form_id;
+        else if (k === 'form_id' && typeof x === 'string' && x.startsWith('form:')) {
+          out[k] = w.forms?.get(x.slice(5)) ?? '';
+          const pv = !out[k] && w.previewForms?.[x.slice(5)];
+          if (pv) out.preview_form = { fields: pv.fields, settings: { ...pv.settings, redirect_url: '' } };
+        }
         else if (k === 'calendar_slug' && x === '') out[k] = w.calendar_slug;
         else if (k === 'product_id' && x === '') out[k] = w.product_id;
         else if (k === 'collection_id' && typeof x === 'string' && x.startsWith('preset:')) out[k] = w.collections.get(x.slice(7)) ?? '';

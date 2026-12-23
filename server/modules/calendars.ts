@@ -243,31 +243,47 @@ function icsFor(appt: any, cal: CalendarRow, locName: string) {
     .join('\r\n');
 }
 
-function bookingPage(app: App, cal: CalendarRow, embed: boolean) {
+/** Visitor texts of the booking page (`?lang=` from the funnel page around it; German is the original). */
+const BOOKING_TEXT = {
+  de: { min: 'Minuten', noscript: '', loading: 'Lade freie Termine…', earlier: '← Früher', later: 'Später →', tz: 'Zeiten in deiner Zeitzone:', change: 'ändern', first: 'Vorname', last: 'Nachname', email: 'E-Mail', phone: 'Telefon', notes: 'Worum geht es?', consent: 'Ich bin einverstanden, dass meine Angaben zur Terminvereinbarung gespeichert werden.', book: 'Termin buchen', none: 'Keine freien Zeiten an diesem Tag.', noneAria: ' – keine freien Zeiten', err: 'Fehler', booked: 'Termin gebucht! ✅', mail: 'Eine Bestätigung kommt per E-Mail.', ics: 'In Kalender eintragen', at: ' Uhr', locale: 'de-DE' },
+  en: { min: 'minutes', noscript: 'Please turn on JavaScript to book an appointment.', loading: 'Loading free times…', earlier: '← Earlier', later: 'Later →', tz: 'Times in your time zone:', change: 'change', first: 'First name', last: 'Last name', email: 'Email', phone: 'Phone', notes: 'What is it about?', consent: 'I agree that my details are stored to arrange the appointment.', book: 'Book appointment', none: 'No free times on this day.', noneAria: ' – no free times', err: 'Error', booked: 'Appointment booked! ✅', mail: 'A confirmation is on its way by email.', ics: 'Add to calendar', at: '', locale: 'en-GB' },
+  ar: { min: 'دقيقة', noscript: 'من فضلك فعّل JavaScript عشان تقدر تحجز موعد.', loading: 'بنجهّز المواعيد المتاحة…', earlier: '→ أيام قبل', later: 'أيام بعد ←', tz: 'المواعيد بتوقيتك:', change: 'تغيير', first: 'الاسم', last: 'اسم العيلة', email: 'الإيميل (اختياري)', phone: 'رقم الموبايل (واتساب)', notes: 'حابب تقولنا حاجة قبل الموعد؟', consent: 'موافق إن بياناتي تتسجل عشان ترتيب الموعد.', book: 'احجز الموعد', none: 'مفيش مواعيد فاضية اليوم ده.', noneAria: ' – مفيش مواعيد فاضية', err: 'حصل خطأ، حاول تاني', booked: 'تم الحجز ✅', mail: 'هيوصلك تأكيد على الإيميل.', ics: 'ضيفه على الكالندر', at: '', locale: 'ar-EG-u-nu-latn' },
+} as const;
+const bookingLang = (v: unknown): keyof typeof BOOKING_TEXT => {
+  const l = String(v ?? '').split('-')[0].toLowerCase();
+  return l === 'ar' || l === 'en' ? l : 'de';
+};
+
+function bookingPage(app: App, cal: CalendarRow, embed: boolean, langIn = '', nextIn = '') {
   const loc = app.location(cal.location_id)!;
   const s = cal.settings;
+  const lang = bookingLang(langIn);
+  const T = BOOKING_TEXT[lang];
+  // After booking inside a funnel: on to the funnel's next step (a path on this host only, never another site).
+  const next = /^\/[A-Za-z0-9/_.~%-]*$/.test(nextIn) && !nextIn.startsWith('//') ? nextIn : '';
   const body = `
 <div class="wrap">
   <div class="card">
     <p class="muted" style="margin:0 0 4px">${escapeHtml(loc.name)}</p>
     <h1>${escapeHtml(cal.name)}</h1>
-    <p class="muted">⏱ ${cal.duration} Minuten${s.meeting_location ? ` · 📍 ${escapeHtml(s.meeting_location)}` : ''}</p>
+    <p class="muted">⏱ ${cal.duration} ${T.min}${s.meeting_location ? ` · 📍 ${escapeHtml(s.meeting_location)}` : ''}</p>
     ${cal.description ? `<p>${escapeHtml(cal.description).replace(/\n/g, '<br>')}</p>` : ''}
-    ${noscriptNotice('einen Termin zu buchen')}
+    ${lang === 'de' ? noscriptNotice('einen Termin zu buchen') : `<noscript><p class="error">${escapeHtml(T.noscript)}</p></noscript>`}
     <div id="step1">
       <div class="days" id="days"></div>
-      <div class="slots" id="slots" aria-live="polite"><p class="muted">Lade freie Termine…</p></div>
-      <div class="row" style="margin-top:12px"><button class="btn secondary" id="prev" type="button">← Früher</button><button class="btn secondary" id="next" type="button">Später →</button></div>
-      <p class="muted" style="font-size:13px">Zeiten in deiner Zeitzone: <span id="tz"></span></p>
+      <div class="slots" id="slots" aria-live="polite"><p class="muted">${T.loading}</p></div>
+      <div class="row" style="margin-top:12px"><button class="btn secondary" id="prev" type="button">${T.earlier}</button><button class="btn secondary" id="next" type="button">${T.later}</button></div>
+      <p class="muted" style="font-size:13px">${T.tz} <span id="tz"></span></p>
     </div>
     <form id="step2" hidden>
-      <p><strong id="chosen"></strong> <a href="#" id="back">ändern</a></p>
-      <div class="row"><div><label for="bk-first">Vorname *</label><input id="bk-first" name="first_name" required autocomplete="given-name"></div><div><label for="bk-last">Nachname</label><input id="bk-last" name="last_name" autocomplete="family-name"></div></div>
-      <label for="bk-email">E-Mail *</label><input id="bk-email" name="email" type="email" required autocomplete="email">
-      ${s.ask_phone ? '<label for="bk-phone">Telefon</label><input id="bk-phone" name="phone" type="tel" autocomplete="tel">' : ''}
-      ${s.ask_notes ? '<label for="bk-notes">Worum geht es?</label><textarea id="bk-notes" name="notes"></textarea>' : ''}
-      <label class="check"><input type="checkbox" required> Ich bin einverstanden, dass meine Angaben zur Terminvereinbarung gespeichert werden.</label>
-      <div style="margin-top:16px"><button type="submit">Termin buchen</button></div>
+      <p><strong id="chosen"></strong> <a href="#" id="back">${T.change}</a></p>
+      <div class="row"><div><label for="bk-first">${T.first} *</label><input id="bk-first" name="first_name" required autocomplete="given-name"></div><div><label for="bk-last">${T.last}</label><input id="bk-last" name="last_name" autocomplete="family-name"></div></div>
+      ${lang === 'ar'
+        ? `<label for="bk-phone">${T.phone} *</label><input id="bk-phone" name="phone" type="tel" required autocomplete="tel" dir="ltr"><label for="bk-email">${T.email}</label><input id="bk-email" name="email" type="email" autocomplete="email" dir="ltr">`
+        : `<label for="bk-email">${T.email} *</label><input id="bk-email" name="email" type="email" required autocomplete="email">${s.ask_phone ? `<label for="bk-phone">${T.phone}</label><input id="bk-phone" name="phone" type="tel" autocomplete="tel">` : ''}`}
+      ${s.ask_notes ? `<label for="bk-notes">${T.notes}</label><textarea id="bk-notes" name="notes"></textarea>` : ''}
+      <label class="check"><input type="checkbox" required> ${T.consent}</label>
+      <div style="margin-top:16px"><button type="submit">${T.book}</button></div>
       <div class="error" id="err" role="alert"></div>
     </form>
     <div id="done" hidden class="ok" role="status"></div>
@@ -282,15 +298,17 @@ function bookingPage(app: App, cal: CalendarRow, embed: boolean) {
 .slot:hover { background:var(--brand); color:#fff; }
 </style>
 <script>
-const CFG = ${jsonForScript({ slug: cal.slug, redirect: s.redirect_url || '' })};
+const CFG = ${jsonForScript({ slug: cal.slug, redirect: s.redirect_url || '', next, loc: T.locale, t: { loading: T.loading, none: T.none, noneAria: T.noneAria, err: T.err, booked: T.booked, mail: T.mail, ics: T.ics, at: T.at } })};
 const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; document.getElementById('tz').textContent = tz;
+// Funnel carry-over: the name and contact details from the funnel's form step arrive in the fragment (#pf=…) and fill the form.
+try { const m = /[#&]pf=([^&]+)/.exec(location.hash); if (m) { const c = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1]))))) || {}; const put = (id, v) => { const el = document.getElementById(id); if (el && !el.value && typeof v === 'string') el.value = v; }; put('bk-first', c.first_name || c.name); put('bk-last', c.last_name); put('bk-email', c.email); put('bk-phone', c.phone); } } catch {}
 // Days are YYYY-MM-DD and moved in UTC: local setDate() on a UTC midnight lands on the day before across a DST change in Europe.
 const shiftDay = (ymd, n) => { const d = new Date(ymd + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const localToday = () => { const n = new Date(); return new Date(n.getTime() - n.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 let from = localToday(), days = [], sel = null, chosen = null;
 const $ = (id) => document.getElementById(id);
 async function load() {
-  $('slots').innerHTML = '<p class="muted">Lade freie Termine…</p>';
+  $('slots').innerHTML = '<p class="muted">' + CFG.t.loading + '</p>';
   const r = await fetch('/api/public/calendars/' + CFG.slug + '/slots?from=' + from + '&days=7');
   const j = await r.json(); days = j.days || [];
   sel = days.find(d => d.slots.length) || days[0]; draw();
@@ -301,16 +319,16 @@ function draw() {
     const b = document.createElement('button'); b.type = 'button';
     b.className = 'day' + (d === sel ? ' on' : '') + (d.slots.length ? '' : ' none');
     const dt = new Date(d.date + 'T12:00:00');
-    b.innerHTML = dt.toLocaleDateString('de-DE', { weekday: 'short' }) + '<br>' + dt.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+    b.innerHTML = dt.toLocaleDateString(CFG.loc, { weekday: 'short' }) + '<br>' + dt.toLocaleDateString(CFG.loc, { day: '2-digit', month: '2-digit' });
     b.setAttribute('aria-pressed', String(d === sel));
-    b.setAttribute('aria-label', dt.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }) + (d.slots.length ? '' : ' – keine freien Zeiten'));
+    b.setAttribute('aria-label', dt.toLocaleDateString(CFG.loc, { weekday: 'long', day: 'numeric', month: 'long' }) + (d.slots.length ? '' : CFG.t.noneAria));
     b.onclick = () => { sel = d; draw(); }; $('days').appendChild(b);
   }
-  $('slots').innerHTML = sel && sel.slots.length ? '' : '<p class="muted">Keine freien Zeiten an diesem Tag.</p>';
+  $('slots').innerHTML = sel && sel.slots.length ? '' : '<p class="muted">' + CFG.t.none + '</p>';
   for (const s of (sel ? sel.slots : [])) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'slot';
-    b.textContent = new Date(s).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-    b.onclick = () => { chosen = s; $('chosen').textContent = new Date(s).toLocaleString('de-DE', { weekday:'long', day:'2-digit', month:'long', hour:'2-digit', minute:'2-digit' }) + ' Uhr'; $('step1').hidden = true; $('step2').hidden = false; };
+    b.textContent = new Date(s).toLocaleTimeString(CFG.loc, { hour: '2-digit', minute: '2-digit' });
+    b.onclick = () => { chosen = s; $('chosen').textContent = new Date(s).toLocaleString(CFG.loc, { weekday:'long', day:'2-digit', month:'long', hour:'2-digit', minute:'2-digit' }) + CFG.t.at; $('step1').hidden = true; $('step2').hidden = false; };
     $('slots').appendChild(b);
   }
 }
@@ -323,16 +341,17 @@ $('step2').onsubmit = async (e) => {
   const ab = new URLSearchParams(location.search).get('ab'); if (ab) data._ab = ab;
   const q = new URLSearchParams(location.search); q.forEach((v, k) => { if (/^(utm_[a-z]+|gclid|fbclid|ref)$/.test(k)) data['_' + k] = v; }); if (q.get('_a')) data._attr = q.get('_a');
   data._page = (window.top === window ? location.href : document.referrer) || '';
-  const r = await fetch('/api/public/calendars/' + CFG.slug + '/book', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
+  const r = await fetch('/api/public/calendars/' + CFG.slug + '/book', { method: 'POST', headers: { 'content-type': 'application/json', 'x-pghl-lang': ${jsonForScript(lang)} }, body: JSON.stringify(data) });
   const j = await r.json(); btn.disabled = false;
-  if (!r.ok) { $('err').textContent = j.error || 'Fehler'; if (r.status === 409) { $('step2').hidden = true; $('step1').hidden = false; load(); } return; }
+  if (!r.ok) { $('err').textContent = j.error || CFG.t.err; if (r.status === 409) { $('step2').hidden = true; $('step1').hidden = false; load(); } return; }
+  if (CFG.next) { try { (window.top || window).location.href = location.origin + CFG.next; } catch { location.href = CFG.next; } return; }
   if (CFG.redirect) { location.href = CFG.redirect; return; }
   $('step2').hidden = true; $('done').hidden = false;
-  $('done').innerHTML = '<strong>Termin gebucht! ✅</strong><br>' + $('chosen').textContent + '<br>Eine Bestätigung kommt per E-Mail. <a href="' + j.icsUrl + '">In Kalender eintragen</a>';
+  $('done').innerHTML = '<strong>' + CFG.t.booked + '</strong><br>' + $('chosen').textContent + '<br>' + CFG.t.mail + ' <a href="' + j.icsUrl + '">' + CFG.t.ics + '</a>';
 };
 load();
 </script>`;
-  return publicPage({ title: `${cal.name} – ${loc.name}`, body, color: cal.color, embed });
+  return publicPage({ title: `${cal.name} – ${loc.name}`, body, color: cal.color, embed, lang });
 }
 
 export const calendarsModule: Module = {
@@ -526,7 +545,7 @@ export const calendarsModule: Module = {
       if (!cal) return html(messagePage('Nicht gefunden', 'Diesen Kalender gibt es nicht (mehr).'), 404);
       // Team calendars (questions, payment, several hosts …) render their own server-side page.
       const team = app.services.teamcalPage?.(cal, ctx.query.get('embed') === '1', ctx) as string | undefined;
-      return html(team ?? bookingPage(app, cal, ctx.query.get('embed') === '1'));
+      return html(team ?? bookingPage(app, cal, ctx.query.get('embed') === '1', ctx.query.get('lang') ?? '', ctx.query.get('next') ?? ''));
     });
     router.get('/api/public/calendars/:slug/slots', 'public', (ctx) => {
       const cal = getCalendarBySlug(app, ctx.params.slug);
@@ -547,7 +566,8 @@ export const calendarsModule: Module = {
       const cal = getCalendarBySlug(app, ctx.params.slug);
       if (!cal) throw notFound();
       const b = ctx.body;
-      if (!b.email) throw bad('E-Mail fehlt');
+      // Arabic booking pages ask for the mobile number first (WhatsApp); one of the two is enough.
+      if (!b.email && !b.phone) throw bad('E-Mail fehlt');
       const appt = bookAppointment(app, cal, {
         start: b.start,
         // `name` (one field, as the OpenAPI description offers it) is split like on every contact create.

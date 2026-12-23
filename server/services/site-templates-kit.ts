@@ -42,6 +42,20 @@ export interface SiteTemplate {
   /** legal pages that are in the template (filled from the company data when it is known) */
   legal: ('impressum' | 'datenschutz' | 'widerruf')[];
   search?: boolean;
+  /** Extra CSS of the design (the site's head code: editable under Settings → Code), e.g. the look of cards, buttons and the hero. */
+  css?: string;
+  /** Language of the site (`ar` → right to left, Arabic texts on forms and the booking page). Default German. */
+  lang?: string;
+  /**
+   * Several forms for a funnel with more than one form step (opt-in → qualifying questions …). Blocks point at one with
+   * `form_id: 'form:<key>'`; each is created on apply and sends people on to `next` (page path) after submitting.
+   */
+  forms?: Record<string, { name: string; fields: B[]; settings: B; next?: string }>;
+  /**
+   * Follow-up automations created with the site, as drafts (they run once switched on and the channels are set up).
+   * `trigger.config.form_id: 'form:<key>'` and `workflow_id: 'workflow:<key>'` inside steps are filled in on apply.
+   */
+  workflows?: { key: string; name: string; trigger: { type: string; config: B }; steps: B[]; settings?: B }[];
 }
 
 // --- blocks ----------------------------------------------------------------------------------------------------------

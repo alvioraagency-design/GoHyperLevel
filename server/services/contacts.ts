@@ -76,7 +76,7 @@ export function logActivity(app: App, locationId: string, contactId: string | nu
   if (contactId) app.db.run('UPDATE contacts SET last_activity_at = ? WHERE id = ?', now(), contactId);
 }
 
-function clean(input: Record<string, any>) {
+function clean(input: Record<string, any>, cc = '+49') {
   const out: Record<string, any> = {};
   for (const k of CONTACT_FIELDS) if (input[k] !== undefined && input[k] !== null) out[k] = String(input[k]).trim().slice(0, 500);
   // Common aliases from forms and imports.
@@ -88,8 +88,17 @@ function clean(input: Record<string, any>) {
     out.last_name = rest.join(' ');
   }
   if (out.email !== undefined) out.email = normalizeEmail(out.email);
-  if (out.phone !== undefined) out.phone = normalizePhone(out.phone);
+  if (out.phone !== undefined) out.phone = normalizePhone(out.phone, cc);
   return out;
+}
+
+/** Country calling code for numbers written the local way (0…): the sub-account's `settings.phone_cc`, else its time zone, else +49. */
+const TZ_CC: Record<string, string> = { 'Africa/Cairo': '+20', 'Asia/Riyadh': '+966', 'Asia/Dubai': '+971', 'Asia/Kuwait': '+965', 'Asia/Qatar': '+974', 'Asia/Bahrain': '+973', 'Asia/Muscat': '+968', 'Asia/Amman': '+962', 'Asia/Baghdad': '+964', 'Asia/Beirut': '+961', 'Africa/Casablanca': '+212', 'Africa/Tunis': '+216', 'Africa/Algiers': '+213', 'Europe/Vienna': '+43', 'Europe/Zurich': '+41', 'Europe/Berlin': '+49' };
+export function locationCallingCode(app: App, locationId: string): string {
+  const loc: any = app.location?.(locationId);
+  const set = String(loc?.settings?.phone_cc ?? '');
+  if (/^\+\d{1,4}$/.test(set)) return set;
+  return TZ_CC[String(loc?.timezone ?? '')] ?? '+49';
 }
 
 /** The digits that make two notations of one number equal ("+49 151 1234567" = "0151 1234567"). */
@@ -116,7 +125,7 @@ export function upsertContact(
   input: Record<string, any>,
   opts: { source?: string; tags?: string[]; quiet?: boolean; publicInput?: boolean } = {},
 ): { contact: Contact; created: boolean } {
-  const fields = clean(input);
+  const fields = clean(input, locationCallingCode(app, locationId));
   const tags = uniq([...(Array.isArray(input.tags) ? input.tags : []), ...(opts.tags ?? [])].map((t) => String(t).trim()).filter(Boolean));
   const custom = input.custom && typeof input.custom === 'object' ? input.custom : {};
 

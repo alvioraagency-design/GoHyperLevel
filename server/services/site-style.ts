@@ -4,7 +4,8 @@
  * - Design tokens (brand colours, type scale, radius, shadows, font stacks) are validated here and turned into CSS custom
  *   properties; blocks refer to a colour either as a hex value or as `token:<name>` – so changing the brand colour in one place
  *   changes every page of the site.
- * - Fonts are system font stacks only (no Google Fonts: nothing is loaded from third parties, no consent needed).
+ * - Fonts are system font stacks, plus a few Arabic families (OFL) that ship with the app and are served from its own host
+ *   (/fonts/ar/…): still nothing is loaded from third parties, no consent needed.
  * - `Rules` collects the per-element CSS a page needs (responsive overrides keyed by class) and prints it with the desktop,
  *   tablet (≤ 1024 px) and phone (≤ 640 px) media queries; `minify` keeps the inline <style> small.
  * - Contrast helpers (WCAG 2.x relative luminance) are shared with the accessibility check.
@@ -20,7 +21,12 @@ export type ColorToken = (typeof COLOR_TOKENS)[number];
 export const SHADOWS = ['none', 'sm', 'md', 'lg'] as const;
 
 /** Modern system font stacks – nothing to download. */
-export const FONT_STACKS: Record<string, { label: string; css: string }> = {
+export interface FontFace {
+  file: string;
+  /** a single weight, or a range for a variable font ('200 1000') */
+  weight: string;
+}
+export const FONT_STACKS: Record<string, { label: string; css: string; faces?: FontFace[] }> = {
   system: { label: 'System (Standard)', css: `system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif` },
   modern: { label: 'Modern (neutral)', css: `Inter,Roboto,"Helvetica Neue","Arial Nova","Nimbus Sans",Arial,sans-serif` },
   humanist: { label: 'Humanistisch', css: `Seravek,"Gill Sans Nova",Ubuntu,Calibri,"DejaVu Sans",source-sans-pro,sans-serif` },
@@ -30,7 +36,32 @@ export const FONT_STACKS: Record<string, { label: string; css: string }> = {
   serif: { label: 'Serif (Georgia)', css: `Charter,"Bitstream Charter","Sitka Text",Cambria,serif` },
   slab: { label: 'Slab-Serif', css: `Rockwell,"Rockwell Nova","Roboto Slab","DejaVu Serif","Sitka Small",serif` },
   mono: { label: 'Monospace', css: `ui-monospace,"Cascadia Code","Source Code Pro",Menlo,Consolas,"DejaVu Sans Mono",monospace` },
+  // Arabic families shipped with the app (web/public/fonts/ar, SIL Open Font License): Arabic and Latin letters.
+  ar_cairo: { label: 'Cairo (عربي – عناوين ونص)', css: `"PGHL Cairo",Tahoma,"Segoe UI","Noto Sans Arabic","Geeza Pro",system-ui,sans-serif`, faces: [{ file: 'cairo.woff2', weight: '200 1000' }] },
+  ar_tajawal: { label: 'Tajawal (عربي – نص)', css: `"PGHL Tajawal",Tahoma,"Segoe UI","Noto Sans Arabic","Geeza Pro",system-ui,sans-serif`, faces: [{ file: 'tajawal-regular.woff2', weight: '400' }, { file: 'tajawal-bold.woff2', weight: '700' }, { file: 'tajawal-extrabold.woff2', weight: '800' }] },
+  ar_almarai: { label: 'Almarai (عربي)', css: `"PGHL Almarai",Tahoma,"Segoe UI","Noto Sans Arabic","Geeza Pro",system-ui,sans-serif`, faces: [{ file: 'almarai-regular.woff2', weight: '400' }, { file: 'almarai-bold.woff2', weight: '700' }, { file: 'almarai-extrabold.woff2', weight: '800' }] },
+  ar_alexandria: { label: 'Alexandria (عربي)', css: `"PGHL Alexandria",Tahoma,"Segoe UI","Noto Sans Arabic","Geeza Pro",system-ui,sans-serif`, faces: [{ file: 'alexandria.woff2', weight: '100 900' }] },
+  ar_elmessiri: { label: 'El Messiri (عربي – فخم)', css: `"PGHL El Messiri",Tahoma,"Segoe UI","Noto Sans Arabic","Geeza Pro",system-ui,sans-serif`, faces: [{ file: 'elmessiri.woff2', weight: '400 700' }] },
+  ar_changa: { label: 'Changa (عربي – عصري)', css: `"PGHL Changa",Tahoma,"Segoe UI","Noto Sans Arabic","Geeza Pro",system-ui,sans-serif`, faces: [{ file: 'changa.woff2', weight: '200 800' }] },
+  ar_lemonada: { label: 'Lemonada (عربي – مرح)', css: `"PGHL Lemonada",Tahoma,"Segoe UI","Noto Sans Arabic","Geeza Pro",system-ui,sans-serif`, faces: [{ file: 'lemonada.woff2', weight: '300 700' }] },
+  ar_lalezar: { label: 'Lalezar (عربي – عناوين عريضة)', css: `"PGHL Lalezar",Tahoma,"Segoe UI","Noto Sans Arabic","Geeza Pro",system-ui,sans-serif`, faces: [{ file: 'lalezar.woff2', weight: '400' }] },
+  ar_reemkufi: { label: 'Reem Kufi (عربي – كوفي)', css: `"PGHL Reem Kufi",Tahoma,"Segoe UI","Noto Sans Arabic","Geeza Pro",system-ui,sans-serif`, faces: [{ file: 'reemkufi.woff2', weight: '400 700' }] },
+  ar_rakkas: { label: 'Rakkas (عربي – عناوين زخرفية)', css: `"PGHL Rakkas",Tahoma,"Segoe UI","Noto Sans Arabic","Geeza Pro",system-ui,sans-serif`, faces: [{ file: 'rakkas.woff2', weight: '400' }] },
+  ar_arefruqaa: { label: 'Aref Ruqaa (عربي – رقعة)', css: `"PGHL Aref Ruqaa",Tahoma,"Segoe UI","Noto Sans Arabic","Geeza Pro",system-ui,sans-serif`, faces: [{ file: 'arefruqaa-regular.woff2', weight: '400' }, { file: 'arefruqaa-bold.woff2', weight: '700' }] },
+  ar_marhey: { label: 'Marhey (عربي – خط يد)', css: `"PGHL Marhey",Tahoma,"Segoe UI","Noto Sans Arabic","Geeza Pro",system-ui,sans-serif`, faces: [{ file: 'marhey.woff2', weight: '300 700' }] },
 };
+
+/** @font-face rules for the shipped fonts a design uses (none for system stacks). */
+export function fontFacesCss(fonts: { body: string; heading: string }): string {
+  const keys = [...new Set([fonts.body, fonts.heading])];
+  return keys
+    .flatMap((k) => {
+      const f = FONT_STACKS[k];
+      const family = f?.css.match(/^"([^"]+)"/)?.[1];
+      return f?.faces && family ? f.faces.map((x) => `@font-face{font-family:"${family}";src:url("/fonts/ar/${x.file}") format("woff2");font-weight:${x.weight};font-style:normal;font-display:swap}`) : [];
+    })
+    .join('');
+}
 
 export interface Tokens {
   colors: Record<ColorToken, string>;
@@ -182,7 +213,7 @@ export function tokensCss(t: Tokens): string {
     `--ff-head:${FONT_STACKS[t.fonts.heading].css}`,
     steps(t.scale.ratio),
   ];
-  return `:root{${vars.join(';')}}@media (max-width:${BP_PHONE}px){:root{${steps(phoneRatio)}}}html{font-size:${t.scale.base}px}`;
+  return `${fontFacesCss(t.fonts)}:root{${vars.join(';')}}@media (max-width:${BP_PHONE}px){:root{${steps(phoneRatio)}}}html{font-size:${t.scale.base}px}`;
 }
 
 // --- per-element rules ---------------------------------------------------------------------------------------------
