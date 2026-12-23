@@ -6,7 +6,7 @@ import { addDaysYmd, isValidTz, zonedToUtc } from '../core/time.js';
 import { id as newId, normalizeEmail, normalizePhone, now } from '../core/util.js';
 import { sliceTimer } from '../core/perf.js';
 import { VISITOR_COOKIE, verifyVisitor } from '../services/attribution.js';
-import { addTags, getContact, upsertContact } from '../services/contacts.js';
+import { addTags, getContact, locationCallingCode, upsertContact } from '../services/contacts.js';
 import { wallClock } from '../services/formatters.js';
 import { daysOverdue, overdueBefore } from '../services/invoice-model.js';
 import { processRun, startWorkflow, triggerFiltersPass } from '../services/workflow-engine.js';
@@ -180,7 +180,7 @@ export const wfxTriggersModule: Module = {
       if (!listening(form.location_id, form.id)) return { ok: true, tracked: false };
       const b = ctx.body ?? {};
       const email = typeof b.email === 'string' ? normalizeEmail(b.email) : '';
-      const phone = typeof b.phone === 'string' ? normalizePhone(b.phone) : '';
+      const phone = typeof b.phone === 'string' ? normalizePhone(b.phone, locationCallingCode(app, form.location_id)) : '';
       const okEmail = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(email);
       const okPhone = phone.replace(/\D/g, '').length >= 7 && phone.length <= 20;
       if (!okEmail && !okPhone) return { ok: true, tracked: false };

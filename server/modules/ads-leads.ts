@@ -99,6 +99,7 @@ export const adsLeadsModule: Module = {
       const scopes: string[] = Array.isArray(conn?.config.scopes) ? conn!.config.scopes : [];
       return {
         enabled: s.enabled,
+        source: conn?.config.connected_via === 'oauth' ? 'oauth' : conn?.config.lead_source === 'channels' ? 'channels' : conn ? 'manual' : null,
         tags: s.tags,
         page: c.pageId ? { id: c.pageId, name: conn?.config.page_name ?? '' } : null,
         page_token: !!c.pageToken,
@@ -106,8 +107,9 @@ export const adsLeadsModule: Module = {
         enabled_at: s.enabled_at ?? null,
         polled_at: s.polled_at ?? null,
         subscribed: conn?.config.leads?.subscribed ?? null,
-        webhook_url: `${app.baseUrl()}/hooks/ads/meta`,
-        verify_token: agencyAds(app).meta.verify_token,
+        // With the account's own app the leads use its own webhook (the one of Einstellungen → Kanäle).
+        webhook_url: conn?.config.lead_source === 'channels' ? `${app.baseUrl()}/hooks/meta/${locationId}` : `${app.baseUrl()}/hooks/ads/meta`,
+        verify_token: conn?.config.lead_source === 'channels' ? (db.get<{ verify_token: string }>('SELECT verify_token FROM meta_accounts WHERE location_id = ?', locationId)?.verify_token ?? '') : agencyAds(app).meta.verify_token,
         counts: db.get('SELECT COUNT(*) AS total, SUM(status = \'imported\') AS imported, SUM(status = \'failed\') AS failed FROM ads_leads WHERE location_id = ?', locationId),
       };
     };
@@ -135,6 +137,38 @@ export const adsLeadsModule: Module = {
       }
       saveConnection(app, ctx.locationId, 'meta', { config: { leads: { ...(conn!.config.leads ?? {}), enabled: true, enabled_at: conn!.config.leads?.enabled_at ?? now(), tags: tags.length ? tags : DEFAULT_LEAD_TAGS, subscribed: fields } } });
       audit(app, ctx, 'ads.leads.enable', `Lead-Import für die Seite „${conn!.config.page_name ?? c.pageId}“ eingeschaltet`, { locationId: ctx.locationId });
+      return { ...status(ctx.locationId), warning: warn || undefined };
+    });
+
+    // Lead import with the account's own Meta app: a page entered under Einstellungen → Kanäle (ID + page token) instead of the
+    // agency's Facebook Login. The leads arrive on the account's own webhook (/hooks/meta/<location>, field `leadgen`) and every
+    // 10 minutes by polling.
+    router.post('/api/ads/leads/own-page', 'location', async (ctx) => {
+      const pick = (app.services.metaPageCreds as ((l: string, r: string) => { page_id: string; page_name: string; page_token: string; api_version: string } | undefined) | undefined)?.(ctx.locationId, String(ctx.body?.page ?? ''));
+      if (!pick) throw bad('Seite nicht gefunden – zuerst unter Einstellungen → Kanäle mit Seiten-ID und Seiten-Token eintragen');
+      const conn = loadConnection(app, ctx.locationId, 'meta');
+      if (conn?.config.connected_via === 'oauth') throw bad('Meta ist schon über „Anzeigen → Verbindungen“ verbunden – dort die Seite für Lead-Formulare wählen');
+      const tags = Array.isArray(ctx.body?.tags) ? [...new Set<string>(ctx.body.tags.map((t: unknown) => String(t).trim().slice(0, 60)).filter(Boolean))].slice(0, 10) : leadSettings(conn).tags;
+      let fields: string[] | null = null;
+      let warn = '';
+      try {
+        fields = await subscribeLeadgen(metaApi(fetcher(), pick.api_version, pick.page_token), pick.page_id);
+      } catch (e) {
+        warn = `Webhook-Abo bei Meta nicht gesetzt (${(e as Error).message}) – die Leads werden trotzdem alle 10 Minuten abgeholt`;
+      }
+      const same = conn?.config.page_id === pick.page_id;
+      saveConnection(app, ctx.locationId, 'meta', {
+        config: {
+          connected_via: 'manual',
+          lead_source: 'channels',
+          page_id: pick.page_id,
+          page_name: pick.page_name,
+          api_version: pick.api_version,
+          leads: { ...(same ? (conn?.config.leads ?? {}) : {}), enabled: true, enabled_at: (same && conn?.config.leads?.enabled_at) || now(), tags: tags.length ? tags : DEFAULT_LEAD_TAGS, subscribed: fields },
+        },
+        secrets: { page_token: pick.page_token },
+      });
+      audit(app, ctx, 'ads.leads.enable', `Lead-Import für die Seite „${pick.page_name || pick.page_id}“ eingeschaltet (eigene Meta-App)`, { locationId: ctx.locationId });
       return { ...status(ctx.locationId), warning: warn || undefined };
     });
 

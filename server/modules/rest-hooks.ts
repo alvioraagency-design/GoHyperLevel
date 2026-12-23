@@ -3,7 +3,7 @@ import type { AppEvent } from '../core/events.js';
 import { parseJson, parseRows } from '../core/db.js';
 import { HttpError, bad, notFound, num, str, type Ctx } from '../core/http.js';
 import { id, normalizeEmail, normalizePhone, now, token } from '../core/util.js';
-import { getContact } from '../services/contacts.js';
+import { getContact, locationCallingCode } from '../services/contacts.js';
 import { safeFetch, type SafeResponse } from '../services/net.js';
 import { callRoute } from '../services/route-call.js';
 import {
@@ -348,7 +348,7 @@ export const restHooksModule: Module = {
     const findContact = (loc: string, b: Record<string, any>) => {
       if (b.contact_id) return getContact(app, loc, String(b.contact_id));
       const email = normalizeEmail(b.email);
-      const phone = normalizePhone(b.phone);
+      const phone = normalizePhone(b.phone, locationCallingCode(app, loc));
       const row = (email && db.get('SELECT id FROM contacts WHERE location_id = ? AND email = ?', loc, email)) || (phone && db.get('SELECT id FROM contacts WHERE location_id = ? AND phone = ?', loc, phone));
       return row ? getContact(app, loc, row.id) : undefined;
     };

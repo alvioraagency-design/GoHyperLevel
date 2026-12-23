@@ -902,5 +902,17 @@ export const metaChannelsModule: Module = {
       },
     };
     app.services.mcpTools = [...(app.services.mcpTools ?? []), ...TOOLS];
+
+    /**
+     * A page this sub-account entered here with its own token (its own Meta app), for the Lead-Ads import (modules/ads-leads.ts):
+     * an account can take its leads without the agency's Meta app.
+     */
+    app.services.metaPageCreds = (locationId: string, rowId: string) => {
+      const p = db.get<Page>('SELECT * FROM meta_pages WHERE id = ? AND location_id = ?', rowId, locationId);
+      if (!p || !p.page_id) return undefined;
+      const token = open(p.page_token);
+      if (!token) return undefined;
+      return { page_id: p.page_id, page_name: p.page_name, page_token: token, api_version: account(locationId)?.api_version ?? DEFAULT_GRAPH_VERSION };
+    };
   },
 };

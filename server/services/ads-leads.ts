@@ -2,7 +2,7 @@ import type { App } from '../core/app.js';
 import { id, normalizePhone, now } from '../core/util.js';
 import { fetchLead, listFormLeads, metaApi, type MetaApi } from './ads-meta.js';
 import { agencyAds, fetcherOf, loadConnection, metaCreds, saveConnection, type Connection } from './ads-store.js';
-import { logActivity, upsertContact } from './contacts.js';
+import { locationCallingCode, logActivity, upsertContact } from './contacts.js';
 import { openSecret } from '../core/secrets.js';
 import { verifySignature } from './meta.js';
 
@@ -37,7 +37,8 @@ export interface MappedLead {
 }
 
 /** field_data → contact fields; unknown questions become custom fields (and stay readable in the note). */
-export function mapLead(lead: any): MappedLead {
+/** `cc`: the calling code for numbers written the local way (0…) – the sub-account's country (services/contacts.ts). */
+export function mapLead(lead: any, cc?: string): MappedLead {
   const input: Record<string, any> = {};
   const custom: Record<string, string> = {};
   const answers: { question: string; answer: string }[] = [];
@@ -52,7 +53,7 @@ export function mapLead(lead: any): MappedLead {
         break;
       case 'phone_number':
       case 'phone':
-        input.phone = normalizePhone(value);
+        input.phone = normalizePhone(value, cc);
         break;
       case 'full_name':
         input.name = value;
@@ -130,7 +131,7 @@ export function importLead(app: App, locationId: string, lead: any, source: 'web
   const seen = app.db.get<{ status: string }>('SELECT status FROM ads_leads WHERE location_id = ? AND leadgen_id = ?', locationId, leadId);
   if (seen?.status === 'imported') return { status: 'duplicate' };
   const key: LeadKey = { location_id: locationId, leadgen_id: leadId, page_id: String(lead.page_id ?? ''), form_id: String(lead.form_id ?? ''), ad_id: String(lead.ad_id ?? ''), campaign_id: String(lead.campaign_id ?? ''), campaign_name: String(lead.campaign_name ?? '').slice(0, 300) };
-  const m = mapLead(lead);
+  const m = mapLead(lead, locationCallingCode(app, locationId));
   if (!m.input.email && !m.input.phone && !m.input.name && !m.input.first_name && !m.input.last_name) {
     const error = 'Der Lead enthält keine Kontaktdaten';
     record(app, key, 'skipped', { error, source });

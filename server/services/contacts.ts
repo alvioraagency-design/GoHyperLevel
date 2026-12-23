@@ -93,7 +93,7 @@ function clean(input: Record<string, any>, cc = '+49') {
 }
 
 /** Country calling code for numbers written the local way (0…): the sub-account's `settings.phone_cc`, else its time zone, else +49. */
-const TZ_CC: Record<string, string> = { 'Africa/Cairo': '+20', 'Asia/Riyadh': '+966', 'Asia/Dubai': '+971', 'Asia/Kuwait': '+965', 'Asia/Qatar': '+974', 'Asia/Bahrain': '+973', 'Asia/Muscat': '+968', 'Asia/Amman': '+962', 'Asia/Baghdad': '+964', 'Asia/Beirut': '+961', 'Africa/Casablanca': '+212', 'Africa/Tunis': '+216', 'Africa/Algiers': '+213', 'Europe/Vienna': '+43', 'Europe/Zurich': '+41', 'Europe/Berlin': '+49' };
+const TZ_CC: Record<string, string> = { 'Africa/Cairo': '+20', 'Asia/Riyadh': '+966', 'Asia/Dubai': '+971', 'Asia/Kuwait': '+965', 'Asia/Qatar': '+974', 'Asia/Bahrain': '+973', 'Asia/Muscat': '+968', 'Asia/Amman': '+962', 'Asia/Baghdad': '+964', 'Asia/Beirut': '+961', 'Africa/Casablanca': '+212', 'Africa/Tunis': '+216', 'Africa/Algiers': '+213', 'Africa/Tripoli': '+218', 'Africa/Khartoum': '+249', 'Africa/Nouakchott': '+222', 'Asia/Aden': '+967', 'Asia/Damascus': '+963', 'Asia/Gaza': '+970', 'Asia/Hebron': '+970', 'Africa/Djibouti': '+253', 'Indian/Comoro': '+269', 'Africa/Mogadishu': '+252', 'Africa/El_Aaiun': '+212', 'Europe/Vienna': '+43', 'Europe/Zurich': '+41', 'Europe/Berlin': '+49' };
 export function locationCallingCode(app: App, locationId: string): string {
   const loc: any = app.location?.(locationId);
   const set = String(loc?.settings?.phone_cc ?? '');
