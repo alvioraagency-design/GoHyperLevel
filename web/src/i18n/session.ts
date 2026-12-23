@@ -1,5 +1,5 @@
 import { api } from '../api';
-import { browserLocale, isLocale, setLocale, storedLocale, type Locale, type Namespace } from './index';
+import { isLocale, setLocale, storedLocale, type Locale, type Namespace } from './index';
 
 /**
  * Which language the app starts in, and where a choice is kept (docs/translating.md):
@@ -11,6 +11,9 @@ import { browserLocale, isLocale, setLocale, storedLocale, type Locale, type Nam
 
 let pickedSignedOut: Locale | null = null;
 
+/** abnoub: Arabic is the default when nobody has chosen a language yet; the switch still offers the others. */
+const DEFAULT_LOCALE: Locale = 'ar';
+
 const save = (lang: Locale | null) => api.put('/api/me/language', { lang }).catch(() => undefined);
 
 export async function startSignedIn(user: { lang?: unknown }, also: Namespace[] = []): Promise<void> {
@@ -19,12 +22,12 @@ export async function startSignedIn(user: { lang?: unknown }, also: Namespace[] 
   const local = pickedSignedOut ?? (saved ? null : storedLocale());
   pickedSignedOut = null;
   if (local && local !== saved) void save(local);
-  const lang = local ?? saved ?? browserLocale();
+  const lang = local ?? saved ?? DEFAULT_LOCALE;
   await setLocale(lang, { remember: !!(local ?? saved), also });
 }
 
 export async function startSignedOut(also: Namespace[] = []): Promise<void> {
-  const lang = storedLocale() ?? (await api.get<{ lang?: string }>('/api/language').then((r) => (isLocale(r?.lang) ? r.lang : browserLocale()), () => browserLocale()));
+  const lang = storedLocale() ?? DEFAULT_LOCALE;
   await setLocale(lang, { remember: false, also });
 }
 
