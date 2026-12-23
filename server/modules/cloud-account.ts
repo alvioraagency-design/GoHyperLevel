@@ -236,13 +236,14 @@ export const cloudAccountModule: Module = {
       if (s.agency_max_clients && ids.length - 1 >= s.agency_max_clients) throw new HttpError(403, `Fair Use: bis ${s.agency_max_clients} Kunden-Accounts sind inklusive – melde dich für mehr beim Support.`);
       const b = ctx.body ?? {};
       const name = str(b.name, 'Name', { required: true, max: 120 });
-      const tz = str(b.timezone, 'Zeitzone') || 'Europe/Berlin';
+      const tz = str(b.timezone, 'Zeitzone') || app.location(t.location_id)?.timezone || 'Europe/Berlin';
       if (!isValidTz(tz)) throw bad('Unbekannte Zeitzone');
       const brand = app.location(t.location_id)?.settings?.branding ?? {};
       const { app_domain: _d, ...look } = brand;
       const loc = db.tx(() => {
         const l = createLocation(db, name, tz, { email: str(b.email, 'E-Mail', { max: 200 }), settings: { email: { provider: 'log' }, sms: { provider: 'log' }, ...(Object.keys(look).length ? { branding: look } : {}) } });
         db.insert('cloud_locations', { location_id: l.id, tenant_id: t.id, role: 'client', created_at: now() });
+        app.services.platformArabicStart?.(l.id);
         if (t.owner_user_id) grantOwnerHr(app, l.id, t.owner_user_id);
         // Everybody who works in all sub-accounts gets the new one.
         for (const m of memberRows(t).filter((x) => x.all_locations)) db.update('users', m.id, { locations: [...m.locations, l.id] });

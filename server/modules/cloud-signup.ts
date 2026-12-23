@@ -168,7 +168,7 @@ export const cloudSignupModule: Module = {
 
     // --- provisioning --------------------------------------------------------------------------------------------------
     /** Tenant, sub-account, owner login, subscription row, acceptances – all or nothing. */
-    function provision(signup: Signup, stripe: { sub?: any; subId?: string; customer?: string } | null) {
+    function provision(signup: Signup, stripe: { sub?: any; subId?: string; customer?: string } | null, opts: { comp?: boolean; timezone?: string } = {}) {
       const s = cloudSettings(app);
       const plan = planById(app, planIdOf(signup.plan_key));
       if (!plan) throw new Error('Tarif nicht gefunden');
@@ -179,7 +179,7 @@ export const cloudSignupModule: Module = {
         const slug = tenantSlug(signup.company, (x) => !!db.get('SELECT 1 AS x FROM cloud_tenants WHERE slug = ?', x));
         const settings: Record<string, any> = { email: { provider: 'log' }, sms: { provider: 'log' } };
         if (s.cloud_domain) settings.branding = { app_domain: `${slug}.${s.cloud_domain}` };
-        const loc = createLocation(db, signup.company, 'Europe/Berlin', { email: signup.email, settings });
+        const loc = createLocation(db, signup.company, opts.timezone || 'Europe/Berlin', { email: signup.email, settings });
         const snap = s.default_snapshot_id ? db.get('SELECT * FROM snapshots WHERE id = ?', s.default_snapshot_id) : undefined;
         let snapped = false;
         if (snap) {
@@ -198,22 +198,23 @@ export const cloudSignupModule: Module = {
         grantOwnerHr(app, loc.id, userId);
         if (signup.google_sub) db.insert('auth_identities', { id: id(), user_id: userId, provider: 'google', subject: signup.google_sub, email: signup.email, name: signup.name, created_at: now(), last_login_at: now() });
         const tid = id();
-        const trialEnd = !stripe && s.trial_days > 0 ? new Date(Date.now() + s.trial_days * 864e5).toISOString() : null;
-        db.insert('cloud_tenants', { id: tid, name: signup.company, slug, email: signup.email, lang: wlLang(signup.lang), location_id: loc.id, owner_user_id: userId, coupon: signup.coupon, trial_started_at: s.trial_days > 0 ? now() : null, created_at: now(), updated_at: now() });
+        const trialDays = opts.comp ? 0 : s.trial_days;
+        const trialEnd = !stripe && trialDays > 0 ? new Date(Date.now() + s.trial_days * 864e5).toISOString() : null;
+        db.insert('cloud_tenants', { id: tid, name: signup.company, slug, email: signup.email, lang: wlLang(signup.lang), location_id: loc.id, owner_user_id: userId, coupon: signup.coupon, trial_started_at: trialDays > 0 ? now() : null, comped: opts.comp ? 1 : 0, created_at: now(), updated_at: now() });
         db.insert('cloud_locations', { location_id: loc.id, tenant_id: tid, role: 'primary', created_at: now() });
         db.insert('cloud_members', { user_id: userId, tenant_id: tid, role: 'owner', all_locations: 1, created_at: now() });
         const fields = stripe?.sub
           ? fromStripeSub(app, stripe.sub)
           : stripe
             ? { billing: 'stripe' as const, status: s.trial_days > 0 ? ('trialing' as const) : ('active' as const), stripe_subscription: stripe.subId ?? '', stripe_customer: stripe.customer ?? '' }
-            : { billing: 'manual' as const, status: s.trial_days > 0 ? ('trialing' as const) : ('active' as const), trial_end: trialEnd, current_period_end: trialEnd };
+            : { billing: 'manual' as const, status: trialDays > 0 ? ('trialing' as const) : ('active' as const), trial_end: trialEnd, current_period_end: trialEnd };
         upsertSubscription(app, { ...fields, interval: signup.interval, location_id: loc.id, plan_id: plan.id, email: signup.email });
         recordAcceptance(app, { signupId: signup.id, tenantId: tid, userId, ip: signup.ip, versions: JSON.parse(signup.legal || '{}') });
         const b2b = (JSON.parse(signup.legal || '{}') as { b2b?: Business }).b2b;
         if (b2b) logCloudEvent(app, tid, 'b2b_confirmed', businessNote(b2b));
         db.run(`UPDATE cloud_signups SET status = 'done', tenant_id = ?, location_id = ?, user_id = ?, password_hash = '', completed_at = ?, error = '' WHERE id = ?`, tid, loc.id, userId, now(), signup.id);
         logCloudEvent(app, tid, 'provisioned', `${signup.company} · ${PLAN_INFO[signup.plan_key].name} (${signup.interval === 'year' ? 'jährlich' : 'monatlich'}${stripe ? '' : ', ohne Zahlungsmittel'})`);
-        if (s.trial_days > 0) logCloudEvent(app, tid, 'trial_started', `${s.trial_days} Tage`);
+        if (trialDays > 0) logCloudEvent(app, tid, 'trial_started', `${s.trial_days} Tage`);
         else logCloudEvent(app, tid, 'subscribed', PLAN_INFO[signup.plan_key].name);
         return { tid, loc, userId };
       });
@@ -265,6 +266,8 @@ export const cloudSignupModule: Module = {
       }
     }
     app.services.cloudCompleteSignup = completeSignup;
+    /** Approval mode (modules/platform-approval.ts): an approved request becomes an account without payment. */
+    app.services.cloudProvision = (signup: Signup, opts: { comp?: boolean; timezone?: string }) => provision(signup, null, opts);
 
     /** The signup is verified: pay (Stripe) or – a trial without card – start at once. */
     async function continueSignup(signup: Signup): Promise<RawResult> {

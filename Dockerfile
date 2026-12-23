@@ -28,6 +28,8 @@ LABEL org.opencontainers.image.title="HyperLevel" \
       org.opencontainers.image.source="https://github.com/BAISESYSTEMS/GoHyperLevel"
 ENV NODE_ENV=production \
     PGHL_DATA_DIR=/data \
+    PGHL_CLOUD_MODE=1 \
+    PGHL_CLOUD_APPROVAL=1 \
     PGHL_BEHIND_PROXY=1 \
     PORT=4700
 WORKDIR /app

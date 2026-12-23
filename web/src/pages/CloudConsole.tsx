@@ -217,6 +217,11 @@ function TenantModal({ id, onClose, onChange }: { id: string; onClose: () => voi
               <p className="muted small">
                 {x.users} {tx('Nutzer')}{x.entitlements.client_accounts ? tx(', {clients} Kunden-Accounts', { clients: String(x.clients) }) : ''} {tx('· E-Mails')} {x.meters.emails.used.toLocaleString(intlLocale())} {tx('· Support-Zugriff')} {x.support.active ? tx('bis {v0}', { v0: d(x.support.until) }) : tx('nicht freigegeben')}
               </p>
+              {x.client_names?.length > 0 && (
+                <p className="muted small">
+                  {tx('Kunden-Accounts:')} {x.client_names.join('، ')}
+                </p>
+              )}
               {x.cancel_reason && (
                 <p className="muted small">
                   {tx('Kündigungsgrund:')} {tx(REASONS.find(([k]) => k === x.cancel_reason)?.[1] ?? x.cancel_reason)}
@@ -490,15 +495,143 @@ function Signups() {
   );
 }
 
+const KIND_LABEL: Record<string, string> = { agency: 'Agentur', business: 'Einzelner Betrieb' };
+
+/** Approval mode (PGHL_CLOUD_APPROVAL=1): account requests wait here until the platform owner approves or rejects them. */
+function Requests() {
+  const tx = useT('cloud');
+  const [status, setStatus] = useState('pending');
+  const s = useLoad(() => api.get<{ enabled: boolean; pending: number; items: any[] }>(`/api/platform/requests${status ? `?status=${status}` : ''}`), [status]);
+  const [rejecting, setRejecting] = useState<any>(null);
+  const [reason, setReason] = useState('');
+  const [plans, setPlans] = useState<Record<string, string>>({});
+  if (!s.data) return <Spinner />;
+  if (!s.data.enabled) return <Empty>{tx('Der Freigabe-Modus ist aus (PGHL_CLOUD_APPROVAL=1).')}</Empty>;
+  const planOptions: [string, string][] = [
+    ['agency', tx('Agentur (Kunden-Accounts, White-Label)')],
+    ['team', tx('Ein Betrieb mit Team')],
+    ['solo', tx('Ein Betrieb, 1 Nutzer')],
+  ];
+  return (
+    <div className="card">
+      <div className="row" style={{ alignItems: 'center', marginBottom: 12 }}>
+        <p className="muted small grow" style={{ margin: 0 }}>
+          {tx('Neue Konten entstehen erst, wenn du zustimmst. Prüfe Name, Firma und Telefon – die E-Mail-Adresse ist nicht bestätigt.')}
+        </p>
+        <Select
+          value={status}
+          onChange={setStatus}
+          aria={tx('Status')}
+          options={[
+            ['pending', tx('Offen')],
+            ['approved', tx('Freigegeben')],
+            ['rejected', tx('Abgelehnt')],
+            ['', tx('Alle')],
+          ]}
+        />
+      </div>
+      {s.data.items.length ? (
+        <div className="table-wrap">
+          <table className="t">
+            <thead>
+              <tr>
+                <th>{tx('Wann')}</th>
+                <th>{tx('Art')}</th>
+                <th>{tx('Firma')}</th>
+                <th>{tx('Kontakt')}</th>
+                <th>{tx('Status')}</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {s.data.items.map((r) => (
+                <tr key={r.id}>
+                  <td className="nowrap">{dt(r.created_at)}</td>
+                  <td>
+                    <Badge tone={r.kind === 'agency' ? 'blue' : 'gray'}>{tx(KIND_LABEL[r.kind] ?? r.kind)}</Badge>
+                  </td>
+                  <td>
+                    {r.company}
+                    <div className="muted small">{r.name}</div>
+                  </td>
+                  <td>
+                    <span dir="ltr">{r.email}</span>
+                    <div className="muted small" dir="ltr">
+                      {r.phone} · {r.country}
+                    </div>
+                  </td>
+                  <td>
+                    <Badge tone={r.status === 'approved' ? 'green' : r.status === 'rejected' ? 'red' : 'yellow'}>
+                      {r.status === 'approved' ? tx('Freigegeben') : r.status === 'rejected' ? tx('Abgelehnt') : tx('Offen')}
+                    </Badge>
+                    {r.reason && <div className="muted small">{r.reason}</div>}
+                  </td>
+                  <td className="nowrap">
+                    {r.status === 'pending' ? (
+                      <div className="row" style={{ gap: 6, alignItems: 'center' }}>
+                        <Select value={plans[r.id] ?? (r.kind === 'agency' ? 'agency' : 'team')} onChange={(v) => setPlans({ ...plans, [r.id]: v })} options={planOptions} aria={tx('Tarif')} />
+                        <button
+                          className="btn small"
+                          onClick={async () => (await act(() => api.post(`/api/platform/requests/${r.id}/approve`, { plan: plans[r.id] ?? (r.kind === 'agency' ? 'agency' : 'team') }), tx('Freigegeben – das Konto ist aktiv'))) && s.reload()}
+                        >
+                          {tx('Freigeben')}
+                        </button>
+                        <button className="btn small secondary" onClick={() => (setReason(''), setRejecting(r))}>
+                          {tx('Ablehnen')}
+                        </button>
+                      </div>
+                    ) : (
+                      <button className="btn small secondary" onClick={async () => (await act(() => api.del(`/api/platform/requests/${r.id}`), tx('Gelöscht'))) && s.reload()}>
+                        {tx('Löschen')}
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <Empty>{status === 'pending' ? tx('Keine offenen Anfragen.') : tx('Keine Anfragen.')}</Empty>
+      )}
+      {rejecting && (
+        <Modal
+          title={tx('Anfrage ablehnen')}
+          onClose={() => setRejecting(null)}
+          footer={
+            <button
+              className="btn danger"
+              onClick={async () => {
+                if (await act(() => api.post(`/api/platform/requests/${rejecting.id}/reject`, { reason }), tx('Abgelehnt'))) {
+                  setRejecting(null);
+                  s.reload();
+                }
+              }}
+            >
+              {tx('Ablehnen')}
+            </button>
+          }
+        >
+          <p>{rejecting.company}</p>
+          <Field label={tx('Grund (nur für dich)')}>
+            <Input value={reason} onChange={setReason} />
+          </Field>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
 export function CloudConsole() {
   const tx = useT('cloud');
   // ?tab=waitlist (the admins' push notification about a new waitlist entry links there)
-  const [tab, setTab] = useState(() => new URLSearchParams(window.location.search).get('tab') || 'overview');
+  const [tab, setTab] = useState(() => new URLSearchParams(window.location.search).get('tab') || 'requests');
   return (
     <div className="cloud" data-tour="cloud-console">
       <div className="saas-subtabs">
         <Tabs
           tabs={[
+            ['requests', tx('Kontoanfragen')],
             ['overview', tx('Übersicht')],
             ['customers', tx('Kunden')],
             ['settings', tx('Einstellungen')],
@@ -519,6 +652,7 @@ export function CloudConsole() {
           </a>
         </div>
       </div>
+      {tab === 'requests' && <Requests />}
       {tab === 'overview' && <Overview go={setTab} />}
       {tab === 'customers' && <Customers />}
       {tab === 'settings' && <CloudSettingsForm />}

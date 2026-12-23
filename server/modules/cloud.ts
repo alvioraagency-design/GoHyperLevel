@@ -44,7 +44,12 @@ export const cloudEnabled = (app: App) => app.config.cloudMode ?? process.env.PG
  * instead. `PGHL_CLOUD_WAITLIST=1` / `=0` decide; unset, it is on while the cloud mode has no billing (no Stripe key). Read on
  * every request, so entering a Stripe key in the console opens the signup without a restart. Gate and list: modules/cloud-waitlist.ts.
  */
-export const cloudWaitlistReason = (app: App): WlReason | null => waitlistReason({ env: process.env.PGHL_CLOUD_WAITLIST, cloud: cloudEnabled(app), billing: cloudBillingReady(app) });
+/**
+ * Approval mode (PGHL_CLOUD_APPROVAL=1, modules/platform-approval.ts): anyone may ask for an agency or a single-business account
+ * without payment, and the operator approves each request in the console before the account exists. It replaces the waitlist.
+ */
+export const cloudApproval = (app: App) => cloudEnabled(app) && process.env.PGHL_CLOUD_APPROVAL === '1';
+export const cloudWaitlistReason = (app: App): WlReason | null => cloudApproval(app) ? null : waitlistReason({ env: process.env.PGHL_CLOUD_WAITLIST, cloud: cloudEnabled(app), billing: cloudBillingReady(app) });
 /** The operator's Stripe key is set and readable (a key that cannot be opened bills nobody). */
 function cloudBillingReady(app: App): boolean {
   try {

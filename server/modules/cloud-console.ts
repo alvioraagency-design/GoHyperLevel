@@ -189,6 +189,8 @@ export const cloudConsoleModule: Module = {
         converted_at: t.converted_at,
         timeline: t.read_only_since ? deletionTimeline(t.read_only_since, cloudSettings(app)) : null,
         clients: Math.max(0, locs.length - 1),
+        // The platform owner sees which client sub-accounts an agency runs (names only; opening one still needs the agency's consent).
+        client_names: locs.filter((l) => l !== t.location_id).map((l) => app.location(l)?.name ?? '').filter(Boolean),
         users: stockCount(app, t.location_id, 'users'),
         acceptances: db.all('SELECT doc, version, at FROM cloud_acceptances WHERE tenant_id = ? ORDER BY at DESC LIMIT 30', t.id),
         events: db.all('SELECT id, type, detail, at FROM cloud_events WHERE tenant_id = ? ORDER BY at DESC LIMIT 100', t.id),
