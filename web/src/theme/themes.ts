@@ -43,7 +43,7 @@ export const THEMES: Record<ThemeId, ThemeDef> = {
     name: 'HyperLevel Standard',
     blurb: 'Klar, blau, dunkle Seitenleiste – so kennst du HyperLevel.',
     light: m('#f5f2ec', '#ffffff', '#11131a', '#5c6072', '#e6e2d9', '#141c6b', '#e7e9fb', '#1e2ba8'),
-    dark: m('#0c0f24', '#151a3d', '#f5f2ec', '#a9adc4', '#2a3166', '#090c1f', '#e7e9fb', '#1e2ba8'),
+    dark: m('#0c0f24', '#151a3d', '#f5f2ec', '#a9adc4', '#2a3166', '#090c1f', '#e7e9fb', '#6c7cf5'),
   },
   nordlicht: {
     id: 'nordlicht',

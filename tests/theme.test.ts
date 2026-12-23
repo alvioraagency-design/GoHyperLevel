@@ -159,7 +159,7 @@ describe('theme gallery', () => {
     expect(resolveAccent({ theme: 'gohigh', accent: '', palette: 'harmonic', brandColor: '#d946ef' }, false)).toBe('#d946ef');
     expect(resolveAccent({ theme: 'wald', accent: '', palette: 'harmonic', brandColor: '#d946ef' }, false)).toBe(THEMES.wald.light.accent);
     expect(resolveAccent({ theme: 'wald', accent: '#FF0000', palette: 'harmonic', brandColor: '#d946ef' }, true)).toBe('#ff0000');
-    expect(resolveAccent({ theme: 'gohigh', accent: '', palette: 'harmonic', brandColor: '#2563eb' }, true)).toBe(THEMES.gohigh.dark.accent);
+    expect(resolveAccent({ theme: 'gohigh', accent: '', palette: 'harmonic', brandColor: '#1e2ba8' }, true)).toBe(THEMES.gohigh.dark.accent);
   });
 
   it('builds the style sheet: screen only, one mode, every variable', () => {

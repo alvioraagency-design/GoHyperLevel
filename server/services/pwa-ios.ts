@@ -18,7 +18,7 @@ import { DEFAULT_NAME, SPLASH_BG, type Scheme } from './pwa-devices.js';
 export { DEFAULT_NAME, SCHEMES, SPLASH_BG, IOS_DEVICES, IOS_HEAD_MARKER, SPLASH_SIZES, TOUCH_SIZES, iosHead, parseSplashFile, splashFile, splashMedia, splashSpecs } from './pwa-devices.js';
 export type { IosDevice, Orientation, Scheme, SplashSpec } from './pwa-devices.js';
 
-export const DEFAULT_COLOR = '#2563eb';
+export const DEFAULT_COLOR = '#1e2ba8';
 /** Colours that mean "not customised": the stock icons are used. */
 const STOCK_COLORS = new Set(['', DEFAULT_COLOR, '#1d4ed8']);
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -45,7 +45,8 @@ interface BrandingLike {
 export function pwaBrand(b: BrandingLike): PwaBrand {
   const name = String(b.name ?? '').trim().slice(0, 45) || DEFAULT_NAME;
   const color = HEX.test(b.color ?? '') ? (b.color as string).toLowerCase() : DEFAULT_COLOR;
-  const logo = String(b.mark_url || b.favicon_url || b.logo_url || '').trim();
+  let logo = String(b.mark_url || b.favicon_url || b.logo_url || '').trim();
+  if (logo === '/brand/mark.svg') logo = ''; // the shipped mark: the shipped icons already show it
   return { name, color, logo, custom: !!logo || name !== DEFAULT_NAME || !STOCK_COLORS.has(color) };
 }
 
