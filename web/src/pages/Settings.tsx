@@ -63,6 +63,29 @@ function useLocationSettings() {
   return { loc, save };
 }
 
+/** Countries of the Arab markets first: the time zone and the calling code for numbers written the local way (0…). */
+const COUNTRIES: [string, string, string, string][] = [
+  ['EG', 'Ägypten', 'Africa/Cairo', '+20'],
+  ['SA', 'Saudi-Arabien', 'Asia/Riyadh', '+966'],
+  ['AE', 'Vereinigte Arabische Emirate', 'Asia/Dubai', '+971'],
+  ['KW', 'Kuwait', 'Asia/Kuwait', '+965'],
+  ['QA', 'Katar', 'Asia/Qatar', '+974'],
+  ['BH', 'Bahrain', 'Asia/Bahrain', '+973'],
+  ['OM', 'Oman', 'Asia/Muscat', '+968'],
+  ['JO', 'Jordanien', 'Asia/Amman', '+962'],
+  ['IQ', 'Irak', 'Asia/Baghdad', '+964'],
+  ['LB', 'Libanon', 'Asia/Beirut', '+961'],
+  ['PS', 'Palästina', 'Asia/Hebron', '+970'],
+  ['SY', 'Syrien', 'Asia/Damascus', '+963'],
+  ['YE', 'Jemen', 'Asia/Aden', '+967'],
+  ['SD', 'Sudan', 'Africa/Khartoum', '+249'],
+  ['LY', 'Libyen', 'Africa/Tripoli', '+218'],
+  ['TN', 'Tunesien', 'Africa/Tunis', '+216'],
+  ['DZ', 'Algerien', 'Africa/Algiers', '+213'],
+  ['MA', 'Marokko', 'Africa/Casablanca', '+212'],
+  ['DE', 'Deutschland', 'Europe/Berlin', '+49'],
+];
+
 function Company() {
   const t = useT('settings');
   const { loc, save } = useLocationSettings();
@@ -76,9 +99,25 @@ function Company() {
         <Field label={t('Firmenname')}>
           <Input value={l.name} onChange={(v) => setL({ ...l, name: v })} />
         </Field>
+        <Field label={t('Land')} hint={t('Setzt Zeitzone und Ländervorwahl: Nummern wie 0501234567 werden zu +966501234567')}>
+          <Select
+            value={l.settings?.country ?? COUNTRIES.find((c) => c[2] === l.timezone)?.[0] ?? ''}
+            onChange={(v) => {
+              const c = COUNTRIES.find((x) => x[0] === v);
+              setL({ ...l, ...(c ? { timezone: c[2] } : {}), settings: { ...(l.settings ?? {}), country: v, ...(c ? { phone_cc: c[3] } : {}) } });
+            }}
+            placeholder={t('wählen…')}
+            options={[...COUNTRIES.map(([code, name, , cc]) => [code, `${t(name)} (${cc})`] as [string, string]), ['other', t('Anderes Land')]]}
+          />
+        </Field>
         <Field label={t('Zeitzone')}>
           <Input value={l.timezone} onChange={(v) => setL({ ...l, timezone: v })} />
         </Field>
+        {l.settings?.country === 'other' && (
+          <Field label={t('Ländervorwahl')} hint={t('Für Nummern, die mit 0 beginnen, z. B. +962')}>
+            <Input value={l.settings?.phone_cc ?? ''} onChange={(v) => setL({ ...l, settings: { ...(l.settings ?? {}), phone_cc: v.trim() } })} placeholder="+962" />
+          </Field>
+        )}
         <Field label={t('E-Mail (bekommt Team-Benachrichtigungen)')}>
           <Input value={l.email} onChange={(v) => setL({ ...l, email: v })} />
         </Field>
@@ -99,7 +138,7 @@ function Company() {
           </Field>
         </div>
       </MoreFields>
-      <button className="btn" onClick={() => save({ name: l.name, timezone: l.timezone, email: l.email, phone: l.phone, website: l.website, logo_url: l.logo_url, address: l.address }).then(session.reload)}>
+      <button className="btn" onClick={() => save({ name: l.name, timezone: l.timezone, email: l.email, phone: l.phone, website: l.website, logo_url: l.logo_url, address: l.address, ...(l.settings?.country ? { settings: { country: l.settings.country, phone_cc: /^\+\d{1,4}$/.test(l.settings.phone_cc ?? '') ? l.settings.phone_cc : '' } } : {}) }).then(session.reload)}>
         {t('Speichern')}
       </button>
     </div>

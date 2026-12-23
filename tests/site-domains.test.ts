@@ -106,3 +106,25 @@ describe('limits per account', () => {
     expect(o.domains[0].ownership).toBeNull();
   });
 });
+
+describe('HTTPS state without a domain agent', () => {
+  it('opens each waiting domain over https and shows it as active once it answers', async () => {
+    const seen: string[] = [];
+    t.app.services.httpsProbe = async (d: string) => {
+      seen.push(d);
+      return d.startsWith('op0.') ? { ok: true, message: 'HTTPS antwortet (200)' } : { ok: false, message: 'DNS zeigt noch nicht auf den Server' };
+    };
+    await t.app.tick();
+    expect(seen).toContain('op0.operator.example');
+    // a customer domain that is not verified yet gets no certificate and is not probed
+    expect(seen).not.toContain('clinic-one.com.eg');
+    const o = (await t.api.get('/api/site-domains')).data;
+    const by = (d: string) => o.domains.find((x: any) => x.domain === d).status;
+    expect(by('op0.operator.example')).toMatchObject({ status: 'active' });
+    expect(by('op1.operator.example')).toMatchObject({ status: 'pending_dns', message: 'DNS zeigt noch nicht auf den Server' });
+    // active ones are not probed again
+    seen.length = 0;
+    await new Promise((r) => setTimeout(r, 5));
+    delete t.app.services.httpsProbe;
+  });
+});

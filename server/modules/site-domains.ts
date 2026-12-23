@@ -1,5 +1,6 @@
 import type { Module } from '../core/app.js';
 import { HttpError, type Ctx } from '../core/http.js';
+import { now } from '../core/util.js';
 import { domainAlias } from '../core/domains.js';
 import { cloudEnabled, tenantOfLocation, tenantPlanKey } from './cloud.js';
 import { verifyRecordName, verifyToken } from '../services/cloud-sites.js';
@@ -12,6 +13,9 @@ import { verifyRecordName, verifyToken } from '../services/cloud-sites.js';
  *   Counted: site/funnel domains, client login domains and help center domains. The operator's own sub-accounts have no limit.
  *   Every place that claims a host calls `app.services.domainQuotaCheck(locationId, domain, except)` – it throws when the
  *   account is full.
+ * - **HTTPS state without a domain agent.** Behind a proxy that issues certificates on demand (Caddy, `/api/tls/ask`) nobody reports
+ *   back whether a domain works. Then every 10 minutes the app opens each waiting domain over https itself and stores the answer in
+ *   `domains` (active / pending_dns) – what the badges show. With `PGHL_AGENT_TOKEN` the nginx agent reports instead.
  * - **Overview.** GET /api/site-domains: the sub-account's domains (one per site/funnel – every funnel can have its own), what
  *   to enter at the domain provider (A record, CNAME for sub-domains, the TXT record of the ownership check in cloud mode), the
  *   check state and the account's usage.
@@ -85,6 +89,45 @@ export const siteDomainsModule: Module = {
       if (acc.agency) throw new HttpError(409, `Dein Agentur-Konto hat schon ${acc.limit} Domains verbunden – das ist das Maximum. Erst eine andere Domain entfernen.`);
       throw new HttpError(409, `Dein Konto hat schon ${acc.limit} Domains verbunden – das ist das Maximum für Einzel-Konten. Erst eine andere Domain entfernen.`);
     };
+
+    // --- HTTPS probe (no domain agent) -----------------------------------------------------------------------------------
+    const PROBE_EVERY_MS = 10 * 60_000;
+    const probe = async (domain: string): Promise<{ ok: boolean; message: string }> => {
+      const fn = app.services.httpsProbe as ((d: string) => Promise<{ ok: boolean; message: string }>) | undefined;
+      if (fn) return fn(domain);
+      try {
+        const r = await fetch(`https://${domain}/`, { method: 'HEAD', redirect: 'manual', signal: AbortSignal.timeout(8000) });
+        return { ok: true, message: `HTTPS antwortet (${r.status})` };
+      } catch (e) {
+        const cause = (e as { cause?: { code?: string } }).cause?.code ?? '';
+        return { ok: false, message: cause === 'ENOTFOUND' ? 'DNS zeigt noch nicht auf den Server' : 'HTTPS noch nicht erreichbar – DNS-Einträge prüfen' };
+      }
+    };
+    let lastProbe = 0;
+    let probing = false;
+    app.onTick(async () => {
+      if (process.env.PGHL_AGENT_TOKEN || process.env.PGHL_HTTPS_PROBE === '0' || probing || Date.now() - lastProbe < PROBE_EVERY_MS) return;
+      lastProbe = Date.now();
+      probing = true;
+      try {
+        const own = appHost();
+        const wanted = ((app.services.wantedDomains?.() ?? []) as { domain: string }[]).map((d) => d.domain).filter((d) => d && d !== own);
+        let n = 0;
+        for (const d of [...new Set(wanted)]) {
+          const cur = db.get<{ status: string }>('SELECT status FROM domains WHERE domain = ?', d);
+          if (cur?.status === 'active') continue;
+          if (++n > 30) break;
+          const r = await probe(d);
+          db.run(
+            `INSERT INTO domains (domain, status, message, checked_at, updated_at) VALUES (?, ?, ?, ?, ?)
+             ON CONFLICT(domain) DO UPDATE SET status = excluded.status, message = excluded.message, checked_at = excluded.checked_at, updated_at = excluded.updated_at`,
+            d, r.ok ? 'active' : 'pending_dns', r.message, now(), now(),
+          );
+        }
+      } finally {
+        probing = false;
+      }
+    });
 
     const serverIp = () => String(process.env.PGHL_SERVER_IP ?? '').split(',')[0].trim();
     const appHost = () => new URL(app.config.baseUrl).hostname;

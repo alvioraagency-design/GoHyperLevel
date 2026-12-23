@@ -108,3 +108,14 @@ describe('lead forms with the account’s own Meta app', () => {
     expect(r.status).toBe(401);
   });
 });
+
+describe('country of the account', () => {
+  it('settings.phone_cc wins over the time zone for local numbers', async () => {
+    expect((await t.api.patch('/api/location', { timezone: 'Africa/Cairo', settings: { country: 'EG', phone_cc: '+20' } })).status).toBe(200);
+    const c = (await t.api.post('/api/contacts', { first_name: 'أحمد', phone: '01001234567' })).data;
+    expect(c.phone).toBe('+201001234567');
+    expect((await t.api.patch('/api/location', { settings: { country: 'AE', phone_cc: '+971' } })).status).toBe(200);
+    const d = (await t.api.post('/api/contacts', { first_name: 'خالد', phone: '0501112233' })).data;
+    expect(d.phone).toBe('+971501112233');
+  });
+});
