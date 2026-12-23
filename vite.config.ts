@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import postcssRtl from 'postcss-rtlcss';
 import { fileURLToPath } from 'node:url';
 import { iosHeadPlugin } from './scripts/vite-ios-head';
 
@@ -49,6 +50,8 @@ function manualChunks(id: string, { getModuleInfo }: { getModuleInfo: (id: strin
 
 export default defineConfig({
   root: 'web',
+  // Arabic: every left/right rule gets a mirrored [dir=rtl] twin at build time.
+  css: { postcss: { plugins: [postcssRtl({ mode: 'override' })] } },
   plugins: [react(), iosHeadPlugin()],
   build: {
     outDir: '../dist-web',

@@ -32,14 +32,14 @@ export interface Branding {
 }
 
 const DEFAULT_BRANDING: Branding = {
-  name: 'HyperLevel',
-  logo_url: '',
-  logo_dark_url: '',
-  mark_url: '',
-  mark_dark_url: '',
+  name: 'abnoub',
+  logo_url: '/brand/logo.svg',
+  logo_dark_url: '/brand/logo-reverse.svg',
+  mark_url: '/brand/mark.svg',
+  mark_dark_url: '/brand/mark.svg',
   favicon_url: '',
-  show_name: '',
-  color: '#2563eb',
+  show_name: 'no',
+  color: '#1e2ba8',
   login_title: '',
   login_text: '',
   support_email: '',

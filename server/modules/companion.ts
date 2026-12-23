@@ -133,7 +133,7 @@ export const companionModule: Module = {
       return ctx.user;
     };
     const tzOf = (loc: string, p?: CompanionPrefs) => p?.tz || app.location(loc)?.timezone || 'Europe/Berlin';
-    const asLang = (v?: string | null): Lang | null => (v === 'en' || v === 'de' || v === 'es' ? v : null);
+    const asLang = (v?: string | null): Lang | null => (v === 'ar' ? 'en' : v === 'en' || v === 'de' || v === 'es' ? v : null);
     const langOf = (u: User, q?: string | null): Lang => asLang(q) ?? asLang(db.get<{ lang: string | null }>('SELECT lang FROM users WHERE id = ?', u.id)?.lang) ?? 'de';
     const mayOpen = (u: User, loc: string) => u.role === 'admin' || u.locations.includes(loc);
 

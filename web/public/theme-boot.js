@@ -4,6 +4,7 @@
 (function () {
   try {
     var r = document.documentElement;
+    if (localStorage.getItem('pghl.lang') === 'ar') { r.lang = 'ar'; r.dir = 'rtl'; }
     var raw = localStorage.getItem('pghl.look');
     var o = raw ? JSON.parse(raw) : null;
     var p = o && o.p;

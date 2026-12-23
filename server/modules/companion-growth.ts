@@ -182,7 +182,7 @@ export const companionGrowthModule: Module = {
       return ctx.user;
     };
     const mayOpen = (u: User, loc: string) => u.role === 'admin' || u.locations.includes(loc);
-    const langOf = (ctx: Ctx, q?: string | null): Lang => (q === 'en' || q === 'de' || q === 'es' ? q : ctx.user && !ctx.viaApiKey ? cmp().langOf(ctx.user) : 'de');
+    const langOf = (ctx: Ctx, q?: string | null): Lang => (q === 'ar' ? 'en' : q === 'en' || q === 'de' || q === 'es' ? q : ctx.user && !ctx.viaApiKey ? cmp().langOf(ctx.user) : 'de');
 
     // --- memory: what was said, what was declined ---------------------------------------------------------------------------
     const memoryOf = (userId: string, loc: string): MemoryRow[] => {

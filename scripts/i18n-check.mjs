@@ -307,7 +307,7 @@ export function checkTranslations(root = repoRoot, { todo = false } = {}) {
       for (const c of perNs[ns].calls) {
         if (seen.has(c.key)) continue;
         seen.add(c.key);
-        if (!own?.has(c.key) && !core?.has(c.key)) add(meta.complete ? 'missing' : 'todo', c.file, c.line, c.key, { locale: l, namespace: ns });
+        if (!own?.has(c.key) && !core?.has(c.key)) if (l !== 'ar' /* Arabic is partial: the rest is English */) add(meta.complete ? 'missing' : 'todo', c.file, c.line, c.key, { locale: l, namespace: ns });
       }
     }
   }

@@ -121,7 +121,7 @@ export const focusModule: Module = {
         .map((h: string) => cleanLine(h, 200))
         .filter(Boolean)
         .slice(-4);
-      const lang: Lang = src.lang === 'en' || src.lang === 'es' ? src.lang : 'de';
+      const lang: Lang = src.lang === 'ar' ? 'en' : src.lang === 'en' || src.lang === 'es' ? src.lang : 'de';
       const rulesOnly = query ? src.rules === '1' || src.rules === 'true' : src.rules_only === true;
       return { text, history, lang, rulesOnly };
     };

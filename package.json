@@ -53,6 +53,10 @@
     "backup:restore": "node --no-warnings --import tsx server/cli/backup-restore.ts"
   },
   "dependencies": {
+    "@fontsource/cairo": "^5.3.1",
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/poppins": "^5.3.1",
+    "@fontsource/tajawal": "^5.3.1",
     "@twilio/voice-sdk": "^2.19.0",
     "esbuild-wasm": "^0.28.2",
     "imapflow": "^1.7.8",
@@ -73,6 +77,7 @@
     "concurrently": "^9.1.0",
     "esbuild": "^0.28.0",
     "lucide-react": "^1.82.0",
+    "postcss-rtlcss": "^5.7.1",
     "tsx": "^4.19.0",
     "typescript": "^5.9.3",
     "vite": "^7.0.0",

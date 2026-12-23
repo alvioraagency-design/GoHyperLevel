@@ -108,7 +108,10 @@ export async function setLocale(l: Locale, { remember = true, also = [] }: { rem
   }
   if (l === current) return;
   current = l;
-  if (typeof document !== 'undefined') document.documentElement.lang = l;
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = l;
+    document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr';
+  }
   listeners.forEach((fn) => fn());
 }
 
@@ -220,7 +223,7 @@ export function serverText(message: string): string {
  * variant the browser asks for (en-US, en-AU …) or its default (en-GB).
  */
 export function intlLocale(l: Locale = current): string {
-  if (l === SOURCE_LOCALE) return LOCALES[l].intl;
+  if (l === SOURCE_LOCALE || l === 'ar') return LOCALES[l].intl;
   const own = browserTags().find((tag) => tag.toLowerCase().startsWith(`${l}-`));
   return own ?? LOCALES[l].intl;
 }

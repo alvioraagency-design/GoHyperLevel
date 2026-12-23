@@ -20,7 +20,7 @@ export interface DataDict {
 /** The language the web app asked for (header x-pghl-lang), or null for German and for every other client. */
 export function dataLang(req: IncomingMessage | undefined): DataLang | null {
   const lang = String(req?.headers['x-pghl-lang'] ?? '');
-  return lang === 'en' || lang === 'es' ? lang : null;
+  return lang === 'ar' ? 'en' : lang === 'en' || lang === 'es' ? lang : null;
 }
 
 const translators = new WeakMap<object, Translator>();

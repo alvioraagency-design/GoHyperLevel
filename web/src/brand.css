@@ -1,0 +1,25 @@
+/* abnoub brand (brand guide): Poppins/Inter for English, Cairo/Tajawal for Arabic, orange kept for main buttons. */
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
+@import '@fontsource/poppins/600.css';
+@import '@fontsource/poppins/700.css';
+@import '@fontsource/tajawal/400.css';
+@import '@fontsource/tajawal/500.css';
+@import '@fontsource/tajawal/700.css';
+@import '@fontsource/cairo/700.css';
+@import '@fontsource/cairo/800.css';
+
+:root body { font-family: 'Inter', 'Tajawal', system-ui, sans-serif; }
+:root h1, :root h2, :root h3 { font-family: 'Poppins', 'Cairo', system-ui, sans-serif; }
+:root[dir='rtl'] body { font-family: 'Tajawal', 'Inter', system-ui, sans-serif; }
+:root[dir='rtl'] :is(h1, h2, h3) { font-family: 'Cairo', 'Poppins', system-ui, sans-serif; letter-spacing: 0; }
+/* letter spacing breaks joined Arabic letters */
+:root[dir='rtl'] * { letter-spacing: normal !important; }
+
+:root .btn:not(.secondary):not(.ghost):not(.danger):not(.ai),
+:root .main[data-dept] .btn:not(.secondary):not(.ghost):not(.danger):not(.ai) { background: #ff7a1a; color: #141c6b; }
+
+:root .login-logo { max-height: 96px; max-width: 220px; }
+:root .brand-wide { max-width: 140px; max-height: 34px; border-radius: 0; }

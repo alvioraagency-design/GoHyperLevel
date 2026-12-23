@@ -24,6 +24,7 @@ export const LOCALES = {
   de: { name: 'Deutsch', intl: 'de-DE' },
   en: { name: 'English', intl: 'en-GB' },
   es: { name: 'Español', intl: 'es-ES' },
+  ar: { name: 'العربية', intl: 'ar-EG-u-nu-latn' },
 } as const;
 export type Locale = keyof typeof LOCALES;
 export const SOURCE_LOCALE = 'de' satisfies Locale;
