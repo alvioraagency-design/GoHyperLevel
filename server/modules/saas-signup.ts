@@ -164,7 +164,7 @@ export const saasSignupModule: Module = {
       // The agency's own wording, if set (modules/system-mails.ts).
       const builtIn = { subject: r.isNew ? `Willkommen bei ${b.name} – lege dein Passwort fest` : `Dein neues Konto bei ${b.name}`, text };
       const m = app.services.systemMail?.(r.isNew ? 'saas_welcome' : 'saas_new_account', builtIn, { brand: b, link, user: r.user, location: r.loc, plan: r.plan, days: INVITE_DAYS, app_url: `${app.baseUrl()}/app` }) ?? builtIn;
-      const htmlBody = `<!doctype html><html><body style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#1f2937">${escapeHtml(m.text)
+      const htmlBody = `<!doctype html><html><body dir="auto" style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#1f2937">${escapeHtml(m.text)
         .replace(/\n/g, '<br>')
         .replace(escapeHtml(link), `<a href="${escapeHtml(link)}">${escapeHtml(link)}</a>`)}</body></html>`;
       try {

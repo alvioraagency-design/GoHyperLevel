@@ -15,7 +15,7 @@ const over = (en: Promise<{ default: Catalog }>) => async (ar: { default: Catalo
 export const CATALOGS: { [L in Exclude<Locale, typeof SOURCE_LOCALE>]: Partial<Record<Namespace, Loader>> } = {
   ar: {
     core: () => import('./ar/core').then(over(import('./en/core'))),
-    errors: () => import('./en/errors'),
+    errors: () => import('./ar/errors').then(over(import('./en/errors'))),
     shell: () => import('./ar/shell').then(over(import('./en/shell'))),
     login: () => import('./ar/login').then(over(import('./en/login'))),
     dashboard: () => import('./ar/dashboard').then(over(import('./en/dashboard'))),
@@ -26,10 +26,10 @@ export const CATALOGS: { [L in Exclude<Locale, typeof SOURCE_LOCALE>]: Partial<R
     calview: () => import('./ar/calview').then(over(import('./en/calview'))),
     settings: () => import('./ar/settings').then(over(import('./en/settings'))),
     invoices: () => import('./en/invoices'),
-    presence: () => import('./en/presence'),
+    presence: () => import('./ar/presence').then(over(import('./en/presence'))),
     workflows: () => import('./ar/workflows').then(over(import('./en/workflows'))),
     wfcanvas: () => import('./ar/wfcanvas').then(over(import('./en/wfcanvas'))),
-    email: () => import('./en/email'),
+    email: () => import('./ar/email').then(over(import('./en/email'))),
     campaigns: () => import('./en/campaigns'),
     sites: () => import('./ar/sites').then(over(import('./en/sites'))),
     forms: () => import('./ar/forms').then(over(import('./en/forms'))),
@@ -104,7 +104,7 @@ export const CATALOGS: { [L in Exclude<Locale, typeof SOURCE_LOCALE>]: Partial<R
     webinars: () => import('./en/webinars'),
     werkstatt: () => import('./en/werkstatt'),
     xr: () => import('./en/xr'),
-    tours: () => import('./en/tours'),
+    tours: () => import('./ar/tours').then(over(import('./en/tours'))),
   },
   en: {
     core: () => import('./en/core'),

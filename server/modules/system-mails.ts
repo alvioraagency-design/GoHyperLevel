@@ -37,6 +37,26 @@ export const SYSTEM_MAILS: Record<string, { label: string; vars: string[]; subje
   },
 };
 
+/** Arabic built-in texts (this fork's default language): sent when the agency has not written its own text. */
+export const SYSTEM_MAILS_AR: Record<string, { subject: string; body: string }> = {
+  invite: {
+    subject: 'دعوة لـ {{brand.name}}',
+    body: 'أهلاً،\n\nإنت معزوم على {{brand.name}}. ادخل من الرابط ده (شغال {{days}} أيام ولمرة واحدة بس):\n{{link}}\n\nمع تحياتنا\n{{brand.name}}',
+  },
+  magic_login: {
+    subject: 'رابط الدخول بتاعك لـ {{brand.name}}',
+    body: 'أهلاً {{user.name}}،\n\nده رابط الدخول بتاعك لـ {{brand.name}}. شغال ربع ساعة ولمرة واحدة بس:\n{{link}}\n\nلو مطلبتش رابط، تجاهل الإيميل ده.\n\n{{brand.name}}',
+  },
+  saas_welcome: {
+    subject: 'أهلاً بيك في {{brand.name}}، اعمل الباسورد بتاعك',
+    body: 'أهلاً {{user.name}}،\n\nحسابك “{{location.name}}” على {{brand.name}} جاهز (الباقة “{{plan.name}}”).\n\nاعمل الباسورد بتاعك من هنا، الرابط شغال {{days}} أيام:\n{{link}}\n\nبعد كده ادخل من {{app_url}} بالإيميل {{user.email}}.\n\nمع تحياتنا\n{{brand.name}}',
+  },
+  saas_new_account: {
+    subject: 'حسابك الجديد على {{brand.name}}',
+    body: 'أهلاً {{user.name}}،\n\nحسابك الجديد “{{location.name}}” على {{brand.name}} جاهز (الباقة “{{plan.name}}”). هتلاقيه بعد ما تسجل دخول على {{link}}.\n\nمع تحياتنا\n{{brand.name}}',
+  },
+};
+
 export const systemMailsModule: Module = {
   name: 'system-mails',
   migrations: [['001-init', `CREATE TABLE system_mail_texts (key TEXT PRIMARY KEY, subject TEXT NOT NULL, body TEXT NOT NULL, updated_at TEXT NOT NULL);`]],
@@ -46,7 +66,7 @@ export const systemMailsModule: Module = {
 
     /** The agency's text for a system mail, or the sender's built-in one. Values are plain text (the senders escape for HTML). */
     app.services.systemMail = (key: string, fallback: { subject: string; text: string }, vars: Record<string, unknown>) => {
-      const c = custom(key);
+      const c = custom(key) ?? SYSTEM_MAILS_AR[key];
       if (!c) return fallback;
       try {
         const subject = render(c.subject, vars).replace(/[\r\n]+/g, ' ').trim();
@@ -61,7 +81,7 @@ export const systemMailsModule: Module = {
     router.get('/api/agency/system-mails', 'admin', () =>
       Object.entries(SYSTEM_MAILS).map(([key, d]) => {
         const c = custom(key);
-        return { key, label: d.label, vars: d.vars, default_subject: d.subject, default_body: d.body, subject: c?.subject ?? '', body: c?.body ?? '', custom: !!c, updated_at: c?.updated_at ?? null };
+        return { key, label: d.label, vars: d.vars, default_subject: SYSTEM_MAILS_AR[key]?.subject ?? d.subject, default_body: SYSTEM_MAILS_AR[key]?.body ?? d.body, subject: c?.subject ?? '', body: c?.body ?? '', custom: !!c, updated_at: c?.updated_at ?? null };
       }),
     );
     router.put('/api/agency/system-mails/:key', 'admin', (ctx) => {

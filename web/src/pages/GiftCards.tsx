@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api, dt, money } from '../api';
-import { useT, type TFn } from '../i18n';
+import { fmtDate, useT, type TFn } from '../i18n';
 import { Badge, Check, Empty, Field, Input, Modal, PageHead, Select, Spinner, Stat, Textarea, act, confirmAsk, useLoad } from '../ui';
 import { Slot } from '../slots';
 import { parseCents } from './Shop';
@@ -86,7 +86,7 @@ function CardModal({ id, onClose, onChanged }: { id: string; onClose: () => void
           </p>
           <p className="muted small">
             {sourceLabel(t, d.source)} · {dt(d.created_at)}
-            {d.expires_at ? ` · ${t('gültig bis {date}', { date: new Date(d.expires_at).toLocaleDateString() })}` : ` · ${t('ohne Ablauf')}`}
+            {d.expires_at ? ` · ${t('gültig bis {date}', { date: fmtDate(d.expires_at) })}` : ` · ${t('ohne Ablauf')}`}
             {d.contact_name ? ` · ${d.contact_name}` : ''}
             {d.recipient_email ? ` · ${t('für {who}', { who: d.recipient_name || d.recipient_email })}` : ''}
           </p>
@@ -202,7 +202,7 @@ export function GiftCards() {
                   <td className="num">{money(c.balance_cents, c.currency)}</td>
                   <td className="num">{money(c.initial_cents, c.currency)}</td>
                   <td>{c.recipient_name || c.contact_name || c.recipient_email || '–'}</td>
-                  <td>{c.expires_at ? new Date(c.expires_at).toLocaleDateString() : '–'}</td>
+                  <td>{c.expires_at ? fmtDate(c.expires_at) : '–'}</td>
                   <td className="small">{sourceLabel(t, c.source)}</td>
                 </tr>
               ))}
