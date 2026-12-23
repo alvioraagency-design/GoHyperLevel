@@ -496,6 +496,7 @@ export const ticketsModule: Module = {
         if (db.get(`SELECT 1 FROM helpdesk_settings WHERE location_id != ? AND json_extract(data, '$.help_center.domain') = ?`, ctx.locationId, hc.domain)) throw bad('Diese Domain nutzt schon ein anderes Hilfe-Center');
         if (db.get('SELECT 1 FROM funnels WHERE domain = ?', hc.domain)) throw bad('Diese Domain ist schon mit einer Website verbunden – dort erscheint das Hilfe-Center unter /help');
         if (hc.domain !== cur.help_center.domain && app.services.domainTaken?.(hc.domain, { helpCenter: ctx.locationId }, ctx)) throw bad('Diese Domain ist schon vergeben');
+        if (hc.domain && hc.domain !== cur.help_center.domain) app.services.domainQuotaCheck?.(ctx.locationId, hc.domain, { helpCenter: ctx.locationId });
       }
       for (const r of next.assignment.rules) {
         if (r.team_id && !db.get('SELECT 1 FROM helpdesk_teams WHERE id = ? AND location_id = ?', r.team_id, ctx.locationId)) throw bad('Unbekanntes Team in einer Regel');

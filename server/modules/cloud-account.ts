@@ -323,6 +323,7 @@ export const cloudAccountModule: Module = {
           db.get('SELECT id FROM funnels WHERE domain = ?', domain) ||
           db.get(`SELECT id FROM locations WHERE id != ? AND json_extract(settings, '$.branding.app_domain') = ?`, lid, domain);
         if (taken) throw bad('Diese Domain ist schon vergeben');
+        app.services.domainQuotaCheck?.(lid, domain, { login: lid });
       }
       const loc = app.location(lid)!;
       const cur = { ...(loc.settings?.branding ?? {}) };

@@ -141,6 +141,8 @@ export const funnelsModule: Module = {
         if (d && d === new URL(app.config.baseUrl).hostname) throw bad('Das ist die Adresse der App selbst');
         // Not a login domain of the agency or of a client, not a help center's, nothing the host service reserves (a host decides which pages it serves).
         if (d && d !== f.domain && app.services.domainTaken?.(d, { funnel: f.id }, ctx)) throw bad('Diese Domain ist schon vergeben');
+        // Cloud mode: an account may connect only so many domains (modules/site-domains.ts).
+        if (d && d !== f.domain) app.services.domainQuotaCheck?.(f.location_id, d, { funnel: f.id });
         patch.domain = d || null;
       }
       if (ctx.body.settings) patch.settings = { ...f.settings, ...cleanSiteSettings(ctx.body.settings, f.settings) };

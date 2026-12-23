@@ -347,6 +347,7 @@ import { opsAlertsModule } from './ops-alerts.js';
 import { statusPageModule } from './status-page.js';
 import { cloudAbuseModule } from './cloud-abuse.js';
 import { cloudSitesModule } from './cloud-sites.js';
+import { siteDomainsModule } from './site-domains.js';
 
 /**
  * Every feature is a module: its own tables (migrations) and routes. Order matters only for
@@ -839,6 +840,8 @@ export const MODULES: Module[] = [
   // their own with verified custom domains – docs/cloud.md. After the SaaS gate, the agency's domains and the funnels whose hooks they wrap.
   cloudAbuseModule,
   cloudSitesModule,
+  // Custom domains per account: limits (10 single / 50 agency in cloud mode) and the overview under Einstellungen → Domains.
+  siteDomainsModule,
   mcpModule,
   mailSyncModule,
 ];

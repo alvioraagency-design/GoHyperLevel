@@ -8,6 +8,8 @@ import { makeTranslator } from './translate.js';
  * the server's bad(), notFound(), HttpError and field-name calls; a message without an entry stays German.
  */
 export const ERRORS_EN: Record<string, string> = {
+  "Dein Agentur-Konto hat schon {v0} Domains verbunden – das ist das Maximum. Erst eine andere Domain entfernen.": "Your agency account already has {v0} domains connected – that is the maximum. Remove another domain first.",
+  "Dein Konto hat schon {v0} Domains verbunden – das ist das Maximum für Einzel-Konten. Erst eine andere Domain entfernen.": "Your account already has {v0} domains connected – the maximum for single accounts. Remove another domain first.",
   // AI readiness notices
   "Die KI wird pro Sub-Account freigeschaltet: Einstellungen → KI-Assistent einschalten und unter „KI-Anbieter“ eine Verbindung hinterlegen (Anthropic, OpenAI oder jeder OpenAI-kompatible Dienst wie OpenRouter) – oder die Agentur hinterlegt eine Verbindung für alle.": "AI is enabled per sub-account: switch on Settings → AI assistant and add a connection under “AI providers” (Anthropic, OpenAI or any OpenAI-compatible service such as OpenRouter), or the agency adds a connection for everyone.",
   "Der KI-Assistent ist aus.": "The AI assistant is off.",
