@@ -637,4 +637,13 @@ export default {
   'SMS diesen Monat': 'SMS this month',
   'KI-Aufrufe diesen Monat': 'AI calls this month',
   'Alle': 'All',
+  'Kunden der Plattform sehen diesen Snapshot unter Kunden-Accounts → Fertige Snapshots': 'The platform\'s customers see this snapshot under client accounts → ready-made snapshots',
+  'Nicht mehr geteilt': 'No longer shared',
+  'Mit Kunden geteilt': 'Shared with customers',
+  'Teilen beenden': 'Stop sharing',
+  'Mit Kunden teilen': 'Share with customers',
+  'geteilt': 'shared',
+  'Wenn es etwas mit gleichem Namen schon gibt': 'If something with the same name exists',
+  'Überspringen: Vorhandenes bleibt, nur Neues kommt dazu': 'Skip: what exists stays, only new items are added',
+  'Überschreiben: Vorhandenes bekommt den Inhalt des Snapshots': 'Overwrite: existing items get the snapshot\'s content',
 } satisfies Catalog;

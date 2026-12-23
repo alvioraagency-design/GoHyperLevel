@@ -276,6 +276,7 @@ function Snapshots() {
   const [activate, setActivate] = useState(false);
   const [knowledge, setKnowledge] = useState(false);
   const [lang, setLang] = useState('');
+  const [mode, setMode] = useState('add');
   const importFile = async (file: File) => {
     const text = await file.text();
     let name = file.name.replace(/\.json$/, '');
@@ -345,9 +346,15 @@ function Snapshots() {
                   </td>
                   <td className="muted">{dt(s.created_at)}</td>
                   <td className="actions">
-                    <button className="btn small" onClick={() => (setApply(s), setTarget(''), setLang(''))}>
+                    <button className="btn small" onClick={() => (setApply(s), setTarget(''), setLang(''), setMode('add'))}>
                       {tx('Anwenden')}
                     </button>
+                    {!hasKnowledge(s) && (
+                      <button className="btn small secondary" title={tx('Kunden der Plattform sehen diesen Snapshot unter Kunden-Accounts → Fertige Snapshots')} onClick={() => act(() => api.put(`/api/snapshots/${s.id}/share`, { shared: !s.shared }), s.shared ? tx('Nicht mehr geteilt') : tx('Mit Kunden geteilt')).then(list.reload)}>
+                        {s.shared ? tx('Teilen beenden') : tx('Mit Kunden teilen')}
+                      </button>
+                    )}
+                    {s.shared && <Badge tone="blue">{tx('geteilt')}</Badge>}
                     <a className="btn small secondary" href={`/api/snapshots/${s.id}/download`}>
                       {tx('Download')}
                     </a>
@@ -372,7 +379,7 @@ function Snapshots() {
               className="btn"
               disabled={!target}
               onClick={async () => {
-                const r = await act(() => api.post(`/api/snapshots/${apply.id}/apply`, { location_id: target, activate_workflows: activate, translate_to: lang }));
+                const r = await act(() => api.post(`/api/snapshots/${apply.id}/apply`, { location_id: target, activate_workflows: activate, translate_to: lang, mode }));
                 if (r) {
                   const k = hasKnowledge(apply) ? `, ${tx('{n} KI-Agenten', { n: String(r.knowledge_agents ?? 0) })}, ${tx('{n} Wiki-Seiten', { n: String(r.knowledge_wiki ?? 0) })}${r.translated ? `, ${tx('{n} Texte übersetzt', { n: String(r.translated) })}` : ''}` : '';
                   toast(tx('Kopiert: {length} Websites/Funnels, {length2} Formulare, {length3} Workflows{k}', { length: String(r.funnels.length), length2: String(r.forms.length), length3: String(r.workflows.length), k }));
@@ -384,7 +391,17 @@ function Snapshots() {
             </button>
           }
         >
-          <p className="muted">{tx('Fügt alles als Kopie zum Sub-Account hinzu. Bestehendes bleibt unverändert.')}</p>
+          <Field label={tx('Wenn es etwas mit gleichem Namen schon gibt')}>
+            <Select
+              value={mode}
+              onChange={setMode}
+              options={[
+                ['add', tx('Fügt alles als Kopie zum Sub-Account hinzu. Bestehendes bleibt unverändert.')],
+                ['skip', tx('Überspringen: Vorhandenes bleibt, nur Neues kommt dazu')],
+                ['overwrite', tx('Überschreiben: Vorhandenes bekommt den Inhalt des Snapshots')],
+              ]}
+            />
+          </Field>
           <Field label={tx('Ziel-Sub-Account')}>
             <Select value={target} onChange={setTarget} placeholder={tx('wählen…')} options={session.locations.map((l) => [l.id, l.name])} />
           </Field>

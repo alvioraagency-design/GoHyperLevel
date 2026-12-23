@@ -90,6 +90,8 @@ export function remapRefs<T>(value: T, maps: Maps): T {
   for (const [k, v] of Object.entries(value)) {
     const mapName = REF_KEYS[k as keyof typeof REF_KEYS];
     if (mapName && typeof v === 'string' && v) out[k] = maps[mapName]?.get(v) ?? '';
+    // Stages live inside a pipeline: unknown ones keep their id (a copied pipeline keeps its stage ids), merged ones point at the target's stage.
+    else if (k === 'stage_id' && typeof v === 'string' && v) out[k] = maps.stages?.get(v) ?? v;
     else out[k] = remapRefs(v, maps);
   }
   return out as T;
@@ -218,22 +220,51 @@ function uniqueSlug(app: App, table: 'calendars' | 'funnels', base: string, pref
   return slug;
 }
 
-export function applySnapshot(app: App, locationId: string, data: SnapshotData, opts: { activateWorkflows?: boolean } = {}) {
+/**
+ * How a snapshot meets what the target sub-account already has (matched by name; custom fields by key, templates by name and channel):
+ * - add: everything is copied, existing items stay – two items with one name are possible (the default, and the only mode before);
+ * - skip: an item that exists already is left as it is and the copies point at it;
+ * - overwrite: an existing item takes the snapshot's content but keeps its id, address and status (a funnel keeps its path and domain,
+ *   its pages, collections and redirects are replaced; a workflow keeps on/off; a pipeline keeps its stages and gets the missing ones).
+ * Contacts, conversations, opportunities and the like are never part of a snapshot, so no mode touches them.
+ */
+export type SnapshotMode = 'add' | 'skip' | 'overwrite';
+export const SNAPSHOT_MODES: SnapshotMode[] = ['add', 'skip', 'overwrite'];
+
+export function applySnapshot(app: App, locationId: string, data: SnapshotData, opts: { activateWorkflows?: boolean; mode?: SnapshotMode } = {}) {
+  const mode: SnapshotMode = opts.mode && SNAPSHOT_MODES.includes(opts.mode) ? opts.mode : 'add';
+  const merge = mode !== 'add';
+  const over = mode === 'overwrite';
   const db = app.db;
   const loc = app.location(locationId);
   if (!loc) throw new Error('Sub-Account nicht gefunden');
-  const maps: Maps = { forms: new Map(), calendars: new Map(), pipelines: new Map(), workflows: new Map(), calendarSlugs: new Map(), products: new Map(), funnels: new Map() };
+  const maps: Maps = { forms: new Map(), calendars: new Map(), pipelines: new Map(), workflows: new Map(), calendarSlugs: new Map(), products: new Map(), funnels: new Map(), stages: new Map() };
   const created: Record<string, any> & { funnels: { id: string; slug: string; name: string }[]; calendars: { id: string; slug: string }[]; forms: string[]; workflows: string[] } = { funnels: [], calendars: [], forms: [], workflows: [] };
+  /** What the target already has, per kind (only looked up in skip / overwrite mode). */
+  const have = <T = any>(table: string, name: string, extra = '', ...args: string[]): T | undefined =>
+    merge ? (db.get(`SELECT * FROM ${table} WHERE location_id = ? AND name = ?${extra} ORDER BY created_at LIMIT 1`, locationId, name, ...args) as T | undefined) : undefined;
+  const counts = { added: 0, skipped: 0, overwritten: 0 };
+  const hit = () => (over ? counts.overwritten++ : counts.skipped++);
+  const exForms = new Map<string, any>();
+  const exWorkflows = new Map<string, any>();
+  const exCalendars = new Map<string, any>();
+  const exProducts = new Map<string, any>();
   const parts = snapshotParts(app).filter((p) => Array.isArray(data[p.key]));
   const items = (p: SnapshotPart) => data[p.key] as Record<string, any>[];
 
   db.tx(() => {
     for (const f of data.custom_fields) {
+      const key = String(f.key).replace(/[^a-z0-9_]/g, '_');
+      if (over && db.get('SELECT id FROM custom_fields WHERE location_id = ? AND key = ?', locationId, key)) {
+        db.run('UPDATE custom_fields SET label = ?, type = ?, options = ? WHERE location_id = ? AND key = ?', String(f.label ?? f.key), String(f.type ?? 'text'), JSON.stringify(f.options ?? []), locationId, key);
+        counts.overwritten++;
+        continue;
+      }
       db.run(
         'INSERT OR IGNORE INTO custom_fields (id, location_id, key, label, type, options, position, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
         id(),
         locationId,
-        String(f.key).replace(/[^a-z0-9_]/g, '_'),
+        key,
         String(f.label ?? f.key),
         String(f.type ?? 'text'),
         JSON.stringify(f.options ?? []),
@@ -244,23 +275,77 @@ export function applySnapshot(app: App, locationId: string, data: SnapshotData, 
     ensureTags(app, locationId, data.tags.map(String).filter(Boolean));
 
     for (const p of data.pipelines) {
+      const ex = have('pipelines', String(p.name));
+      if (ex) {
+        // The target's pipeline stays (its deals sit in its stages); same-named stages are shared, missing ones are added.
+        maps.pipelines.set(p.id, ex.id);
+        const stages: { id: string; name: string }[] = JSON.parse(ex.stages || '[]');
+        for (const st of Array.isArray(p.stages) ? p.stages : []) {
+          const same = stages.find((x) => x.name === st.name);
+          if (same) maps.stages.set(st.id, same.id);
+          else if (over) stages.push({ ...st, id: stages.some((x) => x.id === st.id) ? id() : st.id });
+        }
+        for (const st of stages) if (!maps.stages.has(st.id)) maps.stages.set(st.id, st.id);
+        if (over) db.update('pipelines', ex.id, { stages });
+        hit();
+        continue;
+      }
       const nid = id();
       maps.pipelines.set(p.id, nid);
       db.insert('pipelines', { id: nid, location_id: locationId, name: String(p.name), stages: p.stages, created_at: now() });
+      counts.added++;
     }
     for (const c of data.calendars) {
+      const ex = have('calendars', String(c.name));
+      if (ex) {
+        maps.calendars.set(c.id, ex.id);
+        maps.calendarSlugs.set(c.slug, ex.slug);
+        exCalendars.set(c.id, ex);
+        continue;
+      }
       const nid = id();
       const slug = uniqueSlug(app, 'calendars', c.slug || c.name, loc.name);
       maps.calendars.set(c.id, nid);
       maps.calendarSlugs.set(c.slug, slug);
       created.calendars.push({ id: nid, slug });
     }
-    for (const f of data.forms) maps.forms.set(f.id, id());
-    for (const w of data.workflows) maps.workflows.set(w.id, id());
-    for (const p of data.products) if (p.id) maps.products.set(p.id, id());
+    for (const f of data.forms) {
+      const ex = have('forms', String(f.name));
+      if (ex) exForms.set(f.id, ex);
+      maps.forms.set(f.id, ex?.id ?? id());
+    }
+    for (const w of data.workflows) {
+      const ex = have('workflows', String(w.name));
+      if (ex) exWorkflows.set(w.id, ex);
+      maps.workflows.set(w.id, ex?.id ?? id());
+    }
+    for (const p of data.products) {
+      const ex = have('products', String(p.name));
+      if (ex && p.id) exProducts.set(p.id, ex);
+      if (p.id) maps.products.set(p.id, ex?.id ?? id());
+    }
     for (const p of parts) p.prepare?.(app, items(p), maps);
 
     for (const c of data.calendars) {
+      if (exCalendars.has(c.id)) {
+        const ex = exCalendars.get(c.id);
+        if (over)
+          db.update('calendars', ex.id, {
+            description: c.description ?? '',
+            duration: Number(c.duration) || 30,
+            interval: Number(c.interval) || Number(c.duration) || 30,
+            buffer: Number(c.buffer) || 0,
+            min_notice: Number(c.min_notice) || 0,
+            max_days: Number(c.max_days) || 60,
+            availability: c.availability ?? {},
+            color: c.color ?? '#2563eb',
+            // The private feed token and iCal imports stay the target's own.
+            settings: { ...remapRefs(portableCalendarSettings(c.settings), maps), ...pick(JSON.parse(ex.settings || '{}'), ['feed_token', 'ical_import', 'ical_status']) },
+          });
+        hit();
+        continue;
+      }
+      counts.added++;
       db.insert('calendars', {
         id: maps.calendars.get(c.id),
         location_id: locationId,
@@ -281,10 +366,23 @@ export function applySnapshot(app: App, locationId: string, data: SnapshotData, 
       });
     }
     for (const f of data.forms) {
+      if (exForms.has(f.id)) {
+        if (over) db.update('forms', exForms.get(f.id).id, { kind: f.kind === 'survey' ? 'survey' : 'form', fields: f.fields ?? [], settings: remapRefs(f.settings ?? {}, maps), updated_at: now() });
+        hit();
+        continue;
+      }
+      counts.added++;
       db.insert('forms', { id: maps.forms.get(f.id), location_id: locationId, name: String(f.name), kind: f.kind === 'survey' ? 'survey' : 'form', fields: f.fields ?? [], settings: remapRefs(f.settings ?? {}, maps), created_at: now(), updated_at: now() });
       created.forms.push(maps.forms.get(f.id)!);
     }
     for (const w of data.workflows) {
+      if (exWorkflows.has(w.id)) {
+        // On/off stays as the target had it: overwriting must not start or stop anything by itself.
+        if (over) db.update('workflows', exWorkflows.get(w.id).id, { trigger: remapRefs(w.trigger ?? {}, maps), steps: remapRefs(w.steps ?? [], maps), settings: remapRefs(w.settings ?? {}, maps), updated_at: now() });
+        hit();
+        continue;
+      }
+      counts.added++;
       db.insert('workflows', {
         id: maps.workflows.get(w.id),
         location_id: locationId,
@@ -302,6 +400,25 @@ export function applySnapshot(app: App, locationId: string, data: SnapshotData, 
       created.workflows.push(maps.workflows.get(w.id)!);
     }
     for (const f of data.funnels) {
+      const ex = have('funnels', String(f.name));
+      if (ex && !over) {
+        hit();
+        continue;
+      }
+      if (ex) {
+        // Same path, same domain, new content: the old pages, collections and redirects make room for the snapshot's.
+        db.run('DELETE FROM funnel_pages WHERE funnel_id = ?', ex.id);
+        for (const t of ['site_collections', 'site_redirects']) if (db.get(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?`, t)) db.run(`DELETE FROM ${t} WHERE funnel_id = ?`, ex.id);
+        db.update('funnels', ex.id, { kind: f.kind === 'website' ? 'website' : 'funnel', settings: f.settings ?? {}, updated_at: now() });
+        if (f.id) maps.funnels.set(f.id, ex.id);
+        f.pages.forEach((p, i) =>
+          db.insert('funnel_pages', { id: id(), location_id: locationId, funnel_id: ex.id, name: String(p.name), slug: slugify(p.slug || p.name), position: Number(p.position ?? i), blocks: remapRefs(p.blocks ?? [], maps), seo: p.seo ?? {}, created_at: now(), updated_at: now() }),
+        );
+        created.funnels.push({ id: ex.id, slug: ex.slug, name: f.name });
+        counts.overwritten++;
+        continue;
+      }
+      counts.added++;
       const fid = id();
       const slug = uniqueSlug(app, 'funnels', f.slug || f.name, loc.name);
       if (f.id) maps.funnels.set(f.id, fid);
@@ -323,6 +440,8 @@ export function applySnapshot(app: App, locationId: string, data: SnapshotData, 
       created.funnels.push({ id: fid, slug, name: f.name });
     }
     for (const t of data.templates) {
+      const channel = t.channel === 'sms' ? 'sms' : 'email';
+      const ex = have('templates', String(t.name), ' AND channel = ?', channel);
       let design = {};
       try {
         // Email-builder designs are rendered again here, so the stored HTML always matches the design.
@@ -330,12 +449,27 @@ export function applySnapshot(app: App, locationId: string, data: SnapshotData, 
       } catch {
         /* unusable design: keep the plain body */
       }
-      db.insert('templates', { id: id(), location_id: locationId, name: String(t.name), channel: t.channel === 'sms' ? 'sms' : 'email', subject: t.subject ?? '', body: t.body ?? '', is_html: t.is_html ? 1 : 0, created_at: now(), updated_at: now(), ...design });
+      if (ex) {
+        if (over) db.update('templates', ex.id, { subject: t.subject ?? '', body: t.body ?? '', is_html: t.is_html ? 1 : 0, updated_at: now(), ...design });
+        hit();
+        continue;
+      }
+      counts.added++;
+      db.insert('templates', { id: id(), location_id: locationId, name: String(t.name), channel, subject: t.subject ?? '', body: t.body ?? '', is_html: t.is_html ? 1 : 0, created_at: now(), updated_at: now(), ...design });
     }
     for (const p of data.products) {
+      const ex = p.id ? exProducts.get(p.id) : have('products', String(p.name));
+      if (ex) {
+        if (over) db.update('products', ex.id, { description: p.description ?? '', price_cents: Number(p.price_cents) || 0, currency: p.currency || ex.currency, tax_rate: p.tax_rate ?? null, recurring: p.recurring ?? null });
+        hit();
+        continue;
+      }
+      counts.added++;
       db.insert('products', { id: (p.id && maps.products.get(p.id)) || id(), location_id: locationId, name: String(p.name), description: p.description ?? '', price_cents: Number(p.price_cents) || 0, currency: p.currency || 'EUR', tax_rate: p.tax_rate ?? null, recurring: p.recurring ?? null, active: 1, created_at: now() });
     }
     for (const p of parts) p.apply(app, locationId, items(p), { loc, maps, created });
   });
-  return created;
+  return Object.assign(created, { mode, counts });
 }
+
+const pick = (o: Record<string, any>, keys: string[]) => Object.fromEntries(keys.filter((k) => o[k] !== undefined).map((k) => [k, o[k]]));

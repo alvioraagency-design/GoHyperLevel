@@ -6,6 +6,8 @@ import { errorText } from './errors-en.js';
  * in Arabic (header x-pghl-lang: ar). A text with no Arabic entry falls back to English, then stays German.
  */
 export const ERRORS_AR: Record<string, string> = {
+  "Bis {v0} Snapshots pro Konto – lösche zuerst einen alten.": "الحد {v0} سناب شوت لكل حساب، امسح واحد قديم الأول.",
+  "Der Snapshot ist zu groß (über 8 MB).": "السناب شوت كبير قوي (أكتر من 8 ميجا).",
   "Dein Agentur-Konto hat schon {v0} Domains verbunden – das ist das Maximum. Erst eine andere Domain entfernen.": "حساب الوكالة بتاعك رابط {v0} دومين بالفعل، وده أقصى عدد. شيل دومين تاني الأول.",
   "Dein Konto hat schon {v0} Domains verbunden – das ist das Maximum für Einzel-Konten. Erst eine andere Domain entfernen.": "حسابك رابط {v0} دومين بالفعل، وده أقصى عدد للحساب الفردي. شيل دومين تاني الأول.",
   "Die KI wird pro Sub-Account freigeschaltet: Einstellungen → KI-Assistent einschalten und unter „KI-Anbieter“ eine Verbindung hinterlegen (Anthropic, OpenAI oder jeder OpenAI-kompatible Dienst wie OpenRouter) – oder die Agentur hinterlegt eine Verbindung für alle.": "الذكاء الاصطناعي بيتفعّل لكل حساب فرعي: شغّل الإعدادات ← مساعد الذكاء الاصطناعي وضيف اتصال تحت “مزودين الذكاء الاصطناعي” (Anthropic أو OpenAI أو أي خدمة متوافقة مع OpenAI زي OpenRouter)، أو الإيجنسي تضيف اتصال للكل.",

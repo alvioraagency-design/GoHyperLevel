@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { api } from '../api';
 import { Icon } from '../icons';
 import { useSession } from '../session';
-import { Badge, Check, Empty, Field, Input, Modal, Spinner, act, toast, useLoad } from '../ui';
+import { Badge, Check, Empty, Field, Input, Modal, Select, Spinner, act, toast, useLoad } from '../ui';
 import { MeterBar, type CloudMe } from './CloudKit';
+import { CloudSnapshots, loadSnapshots, snapResultText } from './CloudSnapshots';
 import { intlLocale, useT } from '../i18n';
 
 /** Cloud-Konto: the team (members of the account) and – for Agentur – client accounts, white-label and login domains. */
@@ -173,6 +174,14 @@ const BRAND_FIELDS: [string, string, string][] = [
 function NewClient({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
   const t = useT('cloud');
   const [name, setName] = useState('');
+  const [snap, setSnap] = useState('');
+  const [busy, setBusy] = useState(false);
+  const snaps = useLoad(loadSnapshots, []);
+  const choices: [string, string][] = [
+    ...(snaps.data?.mine ?? []).map((s) => [s.id, `${t('Mein Snapshot')}: ${s.name}`] as [string, string]),
+    ...(snaps.data?.platform ?? []).map((s) => [s.id, `${t('Plattform')}: ${s.name}`] as [string, string]),
+    ...(snaps.data?.templates ?? []).map((s) => [s.id, `${t('Vorlage')}: ${s.name}`] as [string, string]),
+  ];
   return (
     <Modal
       title={t('Neuer Kunden-Account')}
@@ -184,9 +193,17 @@ function NewClient({ onClose, onDone }: { onClose: () => void; onDone: () => voi
           </button>
           <button
             className="btn"
-            disabled={!name.trim()}
+            disabled={!name.trim() || busy}
             onClick={async () => {
-              if (await act(() => api.post('/api/cloud/clients', { name }), t('Kunden-Account angelegt'))) {
+              setBusy(true);
+              const c = await act(() => api.post<{ id: string }>('/api/cloud/clients', { name }), t('Kunden-Account angelegt'));
+              // A new account is empty: the snapshot's version of anything with the same name (starter pipeline, templates) wins.
+              if (c && snap) {
+                const r = await act(() => api.post(`/api/cloud/snapshots/${encodeURIComponent(snap)}/apply`, { location_id: c.id, mode: 'overwrite', name }));
+                if (r) toast(snapResultText(t, r));
+              }
+              setBusy(false);
+              if (c) {
                 onDone();
                 onClose();
               }
@@ -199,6 +216,9 @@ function NewClient({ onClose, onDone }: { onClose: () => void; onDone: () => voi
     >
       <Field label={t('Name des Kunden')} hint={t('Jeder Kunde bekommt ein eigenes, getrenntes Konto mit Pipeline und Vorlagen – ohne Aufpreis.')}>
         <Input value={name} onChange={setName} autoFocus />
+      </Field>
+      <Field label={t('Starten mit (Snapshot)')} hint={t('Funnels, Formulare, Workflows und Vorlagen kommen gleich mit – Workflows als Entwurf. Keine Kontakte.')}>
+        <Select value={snap} onChange={setSnap} placeholder={t('– leer starten –')} options={choices} />
       </Field>
     </Modal>
   );
@@ -387,6 +407,7 @@ export function CloudClients({ me, owner, reload }: { me: CloudMe; owner: boolea
 </div>
         {x.items.length < 2 && <Empty>{t('Noch kein Kunden-Account – lege den ersten an.')}</Empty>}
       </div>
+      {owner && <CloudSnapshots accounts={x.items.map((c) => ({ id: c.id, name: c.name }))} readOnly={!!me.tenant.read_only} />}
       {owner && <Branding reload={again} />}
       {add && <NewClient onClose={() => setAdd(false)} onDone={again} />}
       {del && <DeleteClient c={del} onClose={() => setDel(null)} onDone={again} />}

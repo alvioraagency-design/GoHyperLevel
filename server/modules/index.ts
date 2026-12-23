@@ -177,6 +177,7 @@ import { hqTemplateModule } from './hq-template.js';
 import { landingWaitlistModule } from './landing-waitlist.js';
 import { platformApprovalModule } from './platform-approval.js';
 import { platformAccountsModule } from './platform-accounts.js';
+import { cloudSnapshotsModule } from './cloud-snapshots.js';
 import { cloudWaitlistModule } from './cloud-waitlist.js';
 import { cloudHqBridgeModule } from './cloud-hq-bridge.js';
 import { videoStudioModule } from './video-studio.js';
@@ -832,6 +833,9 @@ export const MODULES: Module[] = [
   platformApprovalModule,
   // The owner's account monitor (sidebar → الحسابات): usage, activity and abuse flags per account – modules/platform-accounts.ts.
   platformAccountsModule,
+  // Snapshots for the platform's customers (save an account's setup, load it into a client in one click, ready platform
+  // snapshots and the Arabic templates) – modules/cloud-snapshots.ts.
+  cloudSnapshotsModule,
   // Cloud lifecycle → the operator's own HQ sub-account (PGHL_HQ_LOCATION) – docs/cloud.md#cloud--hq-crm-bridge.
   cloudHqBridgeModule,
   // Operations: off-site encrypted backups with a monthly restore test, /healthz checks and alerts (e-mail, push, webhook), the public

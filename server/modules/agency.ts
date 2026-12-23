@@ -5,7 +5,7 @@ import { HttpError, bad, notFound, str, text } from '../core/http.js';
 import { PERMISSIONS, cleanPermissions, grants, requiredPermission, visibleLocations } from '../core/permissions.js';
 import { isValidTz } from '../core/time.js';
 import { hashPasswordAsync, id, now, slugify } from '../core/util.js';
-import { applySnapshot, exportSnapshot, snapshotSummary, validateSnapshot } from '../services/snapshots.js';
+import { SNAPSHOT_MODES, applySnapshot, exportSnapshot, snapshotSummary, validateSnapshot, type SnapshotMode } from '../services/snapshots.js';
 import { knowledgeSummary, translateKnowledge, withoutKnowledge } from './knowledge-snapshot.js';
 import { createLocation } from './core.js';
 import { sealSettings } from '../core/secrets.js';
@@ -264,7 +264,9 @@ export const agencyModule: Module = {
     const out = (s: any) => {
       const data = JSON.parse(s.data);
       const d = validateSnapshot(data);
-      return { id: s.id, name: s.name, description: s.description, source_location_id: s.source_location_id, created_at: s.created_at, summary: { ...snapshotSummary(d), ...knowledgeSummary(d) } };
+      // Shared with the platform's customers (modules/cloud-snapshots.ts); the table exists once that module has run.
+      const shared = !!db.get(`SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'platform_snapshot_shares'`) && !!db.get('SELECT 1 AS x FROM platform_snapshot_shares WHERE snapshot_id = ?', s.id);
+      return { id: s.id, name: s.name, description: s.description, source_location_id: s.source_location_id, created_at: s.created_at, shared, summary: { ...snapshotSummary(d), ...knowledgeSummary(d) } };
     };
     router.get('/api/snapshots', 'admin', () => db.all('SELECT * FROM snapshots ORDER BY created_at DESC').map(out));
     router.post('/api/snapshots', 'admin', (ctx) => {
@@ -310,10 +312,13 @@ export const agencyModule: Module = {
           throw new HttpError(409, (e as Error).message);
         }
       }
-      return { ...applySnapshot(app, locId, data, { activateWorkflows: !!ctx.body.activate_workflows }), translated };
+      const mode = String(ctx.body.mode ?? 'add') as SnapshotMode;
+      if (!SNAPSHOT_MODES.includes(mode)) throw bad('Unbekannter Modus');
+      return { ...applySnapshot(app, locId, data, { activateWorkflows: !!ctx.body.activate_workflows, mode }), translated };
     });
     router.delete('/api/snapshots/:id', 'admin', (ctx) => {
       db.run('DELETE FROM snapshots WHERE id = ?', ctx.params.id);
+      if (db.get(`SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'platform_snapshot_shares'`)) db.run('DELETE FROM platform_snapshot_shares WHERE snapshot_id = ?', ctx.params.id);
       return { ok: true };
     });
 

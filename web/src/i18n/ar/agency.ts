@@ -636,5 +636,14 @@ export default {
   "E-Mails diesen Monat": "الإيميلات الشهر ده",
   "SMS diesen Monat": "SMS الشهر ده",
   "KI-Aufrufe diesen Monat": "مكالمات الذكاء الاصطناعي الشهر ده",
-  "Alle": "الكل"
+  "Alle": "الكل",
+  "Kunden der Plattform sehen diesen Snapshot unter Kunden-Accounts → Fertige Snapshots": "عملاء المنصة هيشوفوا السناب شوت ده في حسابات العملاء ← سناب شوتس جاهزة",
+  "Nicht mehr geteilt": "اتشال من المشاركة",
+  "Mit Kunden geteilt": "اتشارك مع العملاء",
+  "Teilen beenden": "وقّف المشاركة",
+  "Mit Kunden teilen": "شارك مع العملاء",
+  "geteilt": "متشارك",
+  "Wenn es etwas mit gleichem Namen schon gibt": "لو فيه حاجة بنفس الاسم موجودة",
+  "Überspringen: Vorhandenes bleibt, nur Neues kommt dazu": "تخطي: الموجود يفضل، والجديد بس يتضاف",
+  "Überschreiben: Vorhandenes bekommt den Inhalt des Snapshots": "استبدال: الموجود ياخد محتوى السناب شوت",
 } satisfies Catalog;
