@@ -6,6 +6,7 @@ import { AR_MEDICAL_TEMPLATES } from './site-templates-ar-medical.js';
 import { AR_ELEVATOR_TEMPLATES } from './site-templates-ar-elevators.js';
 import { AR_REALESTATE_TEMPLATES } from './site-templates-ar-realestate.js';
 import { AR_RECRUITMENT_TEMPLATES } from './site-templates-ar-recruitment.js';
+import { AR_ERP_TEMPLATES } from './site-templates-ar-erp.js';
 import { SITE_TEMPLATES } from './site-templates-sites.js';
 import type { FormKind, SiteTemplate } from './site-templates-kit.js';
 
@@ -15,7 +16,7 @@ import type { FormKind, SiteTemplate } from './site-templates-kit.js';
  * the site's name, dates for countdowns, links `page:<path>` → `page:<id>`).
  */
 
-export const TEMPLATES: SiteTemplate[] = [...AR_FUNNEL_TEMPLATES, ...AR_MEDICAL_TEMPLATES, ...AR_ELEVATOR_TEMPLATES, ...AR_REALESTATE_TEMPLATES, ...AR_RECRUITMENT_TEMPLATES, ...SITE_TEMPLATES, ...FUNNEL_TEMPLATES];
+export const TEMPLATES: SiteTemplate[] = [...AR_FUNNEL_TEMPLATES, ...AR_MEDICAL_TEMPLATES, ...AR_ELEVATOR_TEMPLATES, ...AR_REALESTATE_TEMPLATES, ...AR_RECRUITMENT_TEMPLATES, ...AR_ERP_TEMPLATES, ...SITE_TEMPLATES, ...FUNNEL_TEMPLATES];
 export const CATEGORIES = ['السوق العربي', 'Dienstleistung', 'Handwerk & Lokal', 'Gesundheit', 'Immobilien', 'Verkauf & Kurse', 'Events & Webinare', 'Lead-Funnel', 'Persönlich'];
 export const templateOf = (id: unknown) => TEMPLATES.find((t) => t.id === id);
 
