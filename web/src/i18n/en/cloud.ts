@@ -471,4 +471,7 @@ export default {
   "Grund (nur für dich)": "Reason (only for you)",
   "Kontoanfragen": "Account requests",
   "Kunden-Accounts:": "Client accounts:",
+  "Registrierungsanfragen": "Sign-up requests",
+  "Jede neue Agentur und jedes neue Einzelkonto wartet hier auf deine Zustimmung.": "Every new agency and single account waits here for your approval.",
+  "Keine Anfragen im Moment.": "No requests right now.",
 } satisfies Catalog;

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api, d, dt, money } from '../api';
 import { Icon } from '../icons';
-import { act, Badge, Empty, Field, Input, Modal, pressable, Select, Spinner, Stat, Tabs, Textarea, useLoad } from '../ui';
+import { act, Badge, Empty, Field, Input, Modal, PageHead, pressable, Select, Spinner, Stat, Tabs, Textarea, useLoad } from '../ui';
 import { useSession } from '../session';
 import { PHASE_TONE, REASONS } from './CloudKit';
 import { CloudSettingsForm } from './CloudSettings';
@@ -572,7 +572,7 @@ function Requests() {
                         <Select value={plans[r.id] ?? (r.kind === 'agency' ? 'agency' : 'team')} onChange={(v) => setPlans({ ...plans, [r.id]: v })} options={planOptions} aria={tx('Tarif')} />
                         <button
                           className="btn small"
-                          onClick={async () => (await act(() => api.post(`/api/platform/requests/${r.id}/approve`, { plan: plans[r.id] ?? (r.kind === 'agency' ? 'agency' : 'team') }), tx('Freigegeben – das Konto ist aktiv'))) && s.reload()}
+                          onClick={async () => (await act(() => api.post(`/api/platform/requests/${r.id}/approve`, { plan: plans[r.id] ?? (r.kind === 'agency' ? 'agency' : 'team') }), tx('Freigegeben – das Konto ist aktiv'))) && (s.reload(), window.dispatchEvent(new Event('pghl:platform-requests')))}
                         >
                           {tx('Freigeben')}
                         </button>
@@ -592,7 +592,7 @@ function Requests() {
           </table>
         </div>
       ) : (
-        <Empty>{status === 'pending' ? tx('Keine offenen Anfragen.') : tx('Keine Anfragen.')}</Empty>
+        <Empty>{status === 'pending' ? tx('Keine Anfragen im Moment.') : tx('Keine Anfragen.')}</Empty>
       )}
       {rejecting && (
         <Modal
@@ -605,6 +605,7 @@ function Requests() {
                 if (await act(() => api.post(`/api/platform/requests/${rejecting.id}/reject`, { reason }), tx('Abgelehnt'))) {
                   setRejecting(null);
                   s.reload();
+                  window.dispatchEvent(new Event('pghl:platform-requests'));
                 }
               }}
             >
@@ -622,6 +623,17 @@ function Requests() {
   );
 }
 
+/** The owner's own page for account requests (sidebar → Registrierungsanfragen), outside the agency tabs. */
+export function RequestsPage() {
+  const tx = useT('cloud');
+  return (
+    <>
+      <PageHead title={tx('Registrierungsanfragen')} sub={tx('Jede neue Agentur und jedes neue Einzelkonto wartet hier auf deine Zustimmung.')} />
+      <Requests />
+    </>
+  );
+}
+
 export function CloudConsole() {
   const tx = useT('cloud');
   // ?tab=waitlist (the admins' push notification about a new waitlist entry links there)
@@ -631,7 +643,7 @@ export function CloudConsole() {
       <div className="saas-subtabs">
         <Tabs
           tabs={[
-            ['requests', tx('Kontoanfragen')],
+            ['requests', tx('Registrierungsanfragen')],
             ['overview', tx('Übersicht')],
             ['customers', tx('Kunden')],
             ['settings', tx('Einstellungen')],

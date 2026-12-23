@@ -5,7 +5,7 @@ import { Icon, type IconName } from '../icons';
 import { Later, lazyPages } from '../lazy';
 import { ChatBadge } from '../pages/collab-badge';
 import { ProjectSwitcher, toggleFav, useFavs } from '../nav';
-import { useT } from '../i18n';
+import { useT, type TFn } from '../i18n';
 import { LanguageMenu } from '../i18n/LanguageMenu';
 import { peersByRoute, usePresence } from '../presence/store';
 import type { Session } from '../session';
@@ -72,6 +72,38 @@ function NavLink({ to, className, tour, dept, label, children, ...events }: { to
     >
       {children}
     </a>
+  );
+}
+
+/** Platform approval mode: the owner's account requests, always in the sidebar with the number waiting (0 shows "nothing waiting"). */
+function RequestsLink({ on, rail, t, tipFor }: { on: boolean; rail: boolean; t: TFn; tipFor: (label: string) => React.HTMLAttributes<HTMLAnchorElement> }) {
+  const [n, setN] = useState<number | null>(null);
+  useEffect(() => {
+    let live = true;
+    const load = () =>
+      api
+        .get<{ enabled: boolean; pending: number }>('/api/platform/requests?status=pending')
+        .then((r) => live && setN(r.enabled ? r.pending : null))
+        .catch(() => undefined);
+    void load();
+    const iv = setInterval(load, 60_000);
+    window.addEventListener('pghl:platform-requests', load);
+    return () => {
+      live = false;
+      clearInterval(iv);
+      window.removeEventListener('pghl:platform-requests', load);
+    };
+  }, []);
+  if (n === null) return null;
+  const label = t('Registrierungsanfragen');
+  return (
+    <span className="nav-item">
+      <NavLink to="requests" className={on ? 'on' : ''} label={rail ? label : undefined} {...tipFor(label)}>
+        <Icon name="inbox" size={18} />
+        <span className="nav-label">{label}</span>
+        {n > 0 && <span className="nav-badge hot">{n}</span>}
+      </NavLink>
+    </span>
   );
 }
 
@@ -239,6 +271,7 @@ export function Sidebar({ session, cur, route, open, entries, childrenOf, preloa
               </NavLink>
               {dotsKey('agency', t('Agentur'))}
             </span>
+            <RequestsLink on={cur === 'requests'} rail={rail} t={t} tipFor={tipFor} />
             <div className="group">{t('Sub-Account')}</div>
           </>
         )}

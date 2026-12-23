@@ -212,4 +212,5 @@ export default {
   'Demo öffnen': 'Open demo',
   'Felder ausfüllen': 'Fill in the fields',
   'Version dieser Installation': 'Version of this installation',
+  "Registrierungsanfragen": "Sign-up requests",
 } satisfies Catalog;

@@ -39,6 +39,7 @@ const { PmProfit } = lazyPages(() => import('./pages/PmProfit'), 'PmProfit');
 const { PmTopbar } = lazyPages(() => import('./pages/PmGlobal'), 'PmTopbar');
 const { Settings } = lazyPages(() => import('./pages/Settings'), 'Settings');
 const { Agency } = lazyPages(() => import('./pages/Agency'), 'Agency');
+const { RequestsPage } = lazyPages(() => import('./pages/CloudConsole'), 'RequestsPage');
 import { PlanLocked, SaasBanner, loadSaasAccount } from './pages/SaasBilling';
 const { Attribution } = lazyPages(() => import('./pages/Attribution'), 'Attribution');
 const { AdsManager } = lazyPages(() => import('./pages/AdsManager'), 'AdsManager');
@@ -288,6 +289,8 @@ function Page({ route, session }: { route: string[]; session: Session }) {
   switch (page) {
     case 'agency':
       return session.user.role === 'admin' ? <Agency tab={id} /> : <p>{t('Nur für die Agentur.')}</p>;
+    case 'requests':
+      return session.user.role === 'admin' ? <RequestsPage /> : <p>{t('Nur für die Agentur.')}</p>;
     case 'dashboard':
       return <Dashboard />;
     case 'reports':

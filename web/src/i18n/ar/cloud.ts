@@ -474,4 +474,7 @@ export default {
   "Grund (nur für dich)": "السبب (ليك أنت بس)",
   "Kontoanfragen": "طلبات الحسابات",
   "Kunden-Accounts:": "حسابات العملاء:",
+  "Registrierungsanfragen": "طلبات التسجيل",
+  "Jede neue Agentur und jedes neue Einzelkonto wartet hier auf deine Zustimmung.": "أي وكالة أو حساب فردي جديد بيستنى موافقتك هنا.",
+  "Keine Anfragen im Moment.": "مفيش طلبات دلوقتي.",
 } satisfies Catalog;

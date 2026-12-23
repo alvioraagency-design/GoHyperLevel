@@ -206,5 +206,6 @@ export default {
   "Demo – Daten werden täglich zurückgesetzt": "تجريبي، البيانات بتتمسح كل يوم",
   "Demo öffnen": "افتح النسخة التجريبية",
   "Felder ausfüllen": "املأ الحقول",
-  "Version dieser Installation": "إصدار التثبيت ده"
+  "Version dieser Installation": "إصدار التثبيت ده",
+  "Registrierungsanfragen": "طلبات التسجيل",
 } satisfies Catalog;
