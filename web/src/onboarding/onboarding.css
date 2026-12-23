@@ -11,10 +11,10 @@
 .fr-choices .gs-goal b { gap: 8px; }
 .fr-choices .gs-goal b svg { flex: none; color: var(--brand-text, var(--brand)); }
 .fr-after { margin: 0; }
-.fr-modal .fr-skip { margin-right: auto; }
+.fr-modal .fr-skip { margin-inline-end: auto; }
 
 /* --- "Erste Schritte" card ------------------------------------------------------------------------------------------ */
-.fr-card { margin-bottom: 14px; border-left: 4px solid var(--brand); }
+.fr-card { margin-bottom: 14px; border-inline-start: 4px solid var(--brand); }
 .fr-card-head { display: flex; align-items: center; gap: 10px; }
 .fr-card-head h2 { margin: 0; flex: 1; }
 .fr-bar { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; margin: 10px 0 6px; }
@@ -31,5 +31,5 @@
 @media (prefers-reduced-motion: reduce) { .fr-bar span { transition: none; } }
 @media (max-width: 599.98px) {
   .fr-steps li { flex-wrap: wrap; }
-  .fr-steps li .btn { margin-left: 34px; }
+  .fr-steps li .btn { margin-inline-start: 34px; }
 }

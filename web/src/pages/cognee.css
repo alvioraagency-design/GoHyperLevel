@@ -15,7 +15,7 @@
 
 .cg-ask { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
 .cg-ask input[type='search'], .cg-ask input[type='text'] { flex: 1 1 280px; min-width: 0; }
-.cg-answer { border-left: 3px solid var(--brand); padding: 6px 12px; margin: 10px 0; background: var(--brand-soft); border-radius: 0 8px 8px 0; white-space: pre-wrap; }
+.cg-answer { border-inline-start: 3px solid var(--brand); padding: 6px 12px; margin: 10px 0; background: var(--brand-soft); border-radius: 0 8px 8px 0; white-space: pre-wrap; }
 .cg-hits { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-direction: column; gap: 8px; }
 .cg-hit { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--panel); }
 .cg-hit-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; }
@@ -42,5 +42,5 @@
 
 @media (max-width: 700px) {
   .cg-steps .cg-step-label { min-width: 0; }
-  .cg-type-sub { margin-left: 0; }
+  .cg-type-sub { margin-inline-start: 0; }
 }

@@ -2,7 +2,7 @@
    The look itself – the variables every page uses – is look.css. */
 /* ---- Darstellung → Stil & Fenster: presets with mini windows, fine-tuning ---- */
 .lk-presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
-.lk-preset { text-align: left; font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px; cursor: pointer; display: flex; flex-direction: column; gap: 7px; }
+.lk-preset { text-align: start; font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px; cursor: pointer; display: flex; flex-direction: column; gap: 7px; }
 .lk-preset:hover:not(:disabled) { border-color: var(--brand-ring); }
 .lk-preset.on { border-color: var(--brand-ring); box-shadow: 0 0 0 2px var(--brand-ring); }
 .lk-preset:disabled { opacity: .55; cursor: not-allowed; }
@@ -15,7 +15,7 @@
 .lk-side i { display: block; height: 5px; border-radius: min(var(--r-btn), 3px); background: var(--lk-side-text); opacity: .45; }
 .lk-side i.on { background: var(--brand); opacity: 1; }
 .lk-mini[data-side='floating'] .lk-side { margin: 5px 0 5px 5px; border-radius: calc(var(--r-card) / 2 + 2px); box-shadow: var(--sh-side); }
-.lk-mini[data-side='blend'] .lk-side { background: transparent; border-right: 1px solid var(--line); }
+.lk-mini[data-side='blend'] .lk-side { background: transparent; border-inline-end: 1px solid var(--line); }
 .lk-main { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding-bottom: 7px; }
 .lk-head { height: 17px; display: flex; align-items: center; justify-content: space-between; padding: 0 7px; background: var(--panel); border-bottom: 1px solid var(--line); color: var(--text); font-size: 10px; font-weight: 700; }
 .lk-head i { display: block; width: 40%; height: 5px; border-radius: 3px; background: var(--line); }
@@ -32,7 +32,7 @@
 .lk-tune { display: grid; gap: 14px; margin-top: 16px; }
 .lk-tune > div > .small { margin-bottom: 5px; }
 .lk-surfaces { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-.lk-surface { text-align: left; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
+.lk-surface { text-align: start; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
 .lk-surface.on { border-color: var(--brand-ring); box-shadow: 0 0 0 2px var(--brand-ring); }
 .lk-surface:disabled { opacity: .55; cursor: not-allowed; }
 .lk-sample { height: 34px; background: var(--surface); border: var(--bd-w) solid var(--bd-c); border-radius: calc(var(--r-card) * .75); box-shadow: var(--sh-card); margin: 2px 6px 6px 0; }

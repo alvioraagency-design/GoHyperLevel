@@ -81,9 +81,9 @@
   .fx-figures .fx-card { height: 140px; }
   .fx-row { grid-template-columns: minmax(0, 1fr); }
   .fx-row > .fx-tile { grid-column: auto; }
-  .fx-top { padding-left: 50px; min-height: 62px; justify-content: flex-end; }
+  .fx-top { padding-inline-start: 50px; min-height: 62px; justify-content: flex-end; }
   .fx-top-title { display: none; }
-  .fx-prompt { padding-left: 16px; gap: 6px; }
+  .fx-prompt { padding-inline-start: 16px; gap: 6px; }
   .fx-prompt > .ico { display: none; }
   .fx-prompt input { font-size: 16px; }
   .fx-send { padding: 11px 13px; }

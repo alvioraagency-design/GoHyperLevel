@@ -909,7 +909,7 @@ function PageView({ id, spaces, pages, people, store, refresh, newChild, openDra
             <nav className="wkp-toc" aria-label={t('Inhalt')} data-tour="wiki-toc">
               <b>{t('Auf dieser Seite')}</b>
               {page.toc.map((entry: any) => (
-                <a key={entry.id} href={`#${entry.id}`} style={{ paddingLeft: Math.max(0, entry.level - 2) * 12 }} onClick={(e) => (e.preventDefault(), document.getElementById(entry.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))}>
+                <a key={entry.id} href={`#${entry.id}`} style={{ paddingInlineStart: Math.max(0, entry.level - 2) * 12 }} onClick={(e) => (e.preventDefault(), document.getElementById(entry.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))}>
                   {entry.text}
                 </a>
               ))}

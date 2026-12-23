@@ -2,9 +2,9 @@
 .cd-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
 .cd-bar .grow { min-width: 0; }
 .cd-hint { font-size: 13px; color: var(--muted); margin: 4px 0 10px; }
-.cd-note { border: 1px solid var(--line); border-left: 4px solid var(--yellow); border-radius: 10px; background: var(--panel); padding: 10px 14px; font-size: 13px; margin: 0 0 12px; }
-.cd-note.ok { border-left-color: var(--green); }
-.cd-note.err { border-left-color: var(--red); }
+.cd-note { border: 1px solid var(--line); border-inline-start: 4px solid var(--yellow); border-radius: 10px; background: var(--panel); padding: 10px 14px; font-size: 13px; margin: 0 0 12px; }
+.cd-note.ok { border-inline-start-color: var(--green); }
+.cd-note.err { border-inline-start-color: var(--red); }
 .cd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
 .cd-card { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .cd-card h3 { margin: 0; font-size: 15px; overflow-wrap: anywhere; }

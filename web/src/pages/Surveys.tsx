@@ -44,7 +44,7 @@ function Csat() {
               <div className="bar grow">
                 <div style={{ width: `${(s.distribution[n - 1] / max) * 100}%` }} />
               </div>
-              <span className="muted" style={{ width: 30, textAlign: 'right' }}>
+              <span className="muted" style={{ width: 30, textAlign: 'end' }}>
                 {s.distribution[n - 1]}
               </span>
             </div>

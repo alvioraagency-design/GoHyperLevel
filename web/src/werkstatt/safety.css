@@ -5,12 +5,12 @@
 .wk-chip.warn { border-color: var(--yellow, #d97706); color: var(--yellow, #d97706); }
 .wk-chip.bad { border-color: var(--red); color: var(--red); }
 .wk-chip.muted { color: var(--muted); }
-.wk-pro { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 6px; font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--brand-text, var(--brand)); background: var(--brand-soft); vertical-align: middle; }
+.wk-pro { display: inline-block; margin-inline-start: 6px; padding: 0 6px; border-radius: 6px; font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--brand-text, var(--brand)); background: var(--brand-soft); vertical-align: middle; }
 .wk-gate { border-color: var(--yellow, #d97706); margin: 10px 0; }
 .wk-gate.ok { border-color: var(--line); }
 .wk-gate strong { display: block; }
 .wk-gate .actions { margin-top: 8px; }
-.wk-diff { margin: 4px 0 0; padding-left: 18px; font-size: 13px; }
+.wk-diff { margin: 4px 0 0; padding-inline-start: 18px; font-size: 13px; }
 .wk-diff li { margin: 2px 0; }
 .wk-ai { color: var(--muted); font-size: 13px; margin: 4px 0; }
 .wk-sig { margin: 10px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
@@ -27,7 +27,7 @@
 .wk-chat h3 { margin: 0; font-size: 15px; }
 .wk-chat h4 { margin: 10px 0 4px; font-size: 13px; }
 .wk-chat .head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.wk-chat ol, .wk-chat ul { margin: 4px 0; padding-left: 20px; }
+.wk-chat ol, .wk-chat ul { margin: 4px 0; padding-inline-start: 20px; }
 .wk-chat .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .wk-chat .wk-scopes li { padding: 6px 8px; }
 .wk-chat-steps { list-style: none; padding: 0; margin: 6px 0; font-size: 13px; }

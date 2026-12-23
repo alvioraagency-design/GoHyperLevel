@@ -24,7 +24,7 @@
 
 /* "what is missing" */
 .wb-callout { margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--yellow) 40%, var(--line)); background: color-mix(in srgb, var(--yellow) 10%, var(--panel)); }
-.wb-callout ul { margin: 6px 0; padding-left: 20px; }
+.wb-callout ul { margin: 6px 0; padding-inline-start: 20px; }
 
 /* unsaved changes: a bar that stays reachable on long tabs */
 .wb-savebar { position: sticky; bottom: 12px; margin-top: 14px; display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); box-shadow: 0 6px 24px rgba(0, 0, 0, .18); z-index: 5; }

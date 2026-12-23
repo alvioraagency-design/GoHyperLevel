@@ -4,4 +4,4 @@
 .um-mailbar.warn { border-color: color-mix(in srgb, var(--yellow) 55%, var(--line)); background: color-mix(in srgb, var(--yellow) 10%, var(--panel)); }
 .um-mailbar.fail { border-color: color-mix(in srgb, var(--red) 55%, var(--line)); background: color-mix(in srgb, var(--red) 8%, var(--panel)); }
 .um-mailbar a { font-weight: 600; }
-.um-mailbar ul { margin: 0; padding-left: 18px; }
+.um-mailbar ul { margin: 0; padding-inline-start: 18px; }

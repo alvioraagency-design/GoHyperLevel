@@ -276,7 +276,7 @@ export function QuoteEditor({ id, onClose, onChanged }: { id: string; onClose: (
       </fieldset>
 
       <Totals t={data.totals} currency={cur} />
-      {draft && <p className="muted small" style={{ textAlign: 'right' }}>{tx('Die Summen rechnet der Server beim Speichern (Rundung wie auf der Rechnung).')}</p>}
+      {draft && <p className="muted small" style={{ textAlign: 'end' }}>{tx('Die Summen rechnet der Server beim Speichern (Rundung wie auf der Rechnung).')}</p>}
       {send && <SendDialog quote={data} onClose={() => setSend(false)} onSent={() => (setSend(false), refresh())} />}
     </Modal>
   );

@@ -44,5 +44,5 @@
 .reminder-row input[type='number'] { width: 90px; min-height: 36px; }
 
 /* Campaigns: sending speed and the warm-up hint */
-.qw-hint { margin: 8px 0 0; padding: 8px 10px; border-left: 3px solid var(--brand); background: var(--brand-soft); border-radius: 0 8px 8px 0; font-size: 13px; }
-.qw-hint.warn { border-left-color: var(--yellow); background: color-mix(in srgb, var(--yellow) 12%, var(--panel)); }
+.qw-hint { margin: 8px 0 0; padding: 8px 10px; border-inline-start: 3px solid var(--brand); background: var(--brand-soft); border-radius: 0 8px 8px 0; font-size: 13px; }
+.qw-hint.warn { border-inline-start-color: var(--yellow); background: color-mix(in srgb, var(--yellow) 12%, var(--panel)); }

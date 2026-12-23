@@ -343,7 +343,7 @@ function StepStats({ seq }: { seq: any }) {
                 {st.variants.length > 1 &&
                   st.variants.map((v: any) => (
                     <tr key={`${st.id}-${v.id}`}>
-                      <td className="muted small" style={{ paddingLeft: 28 }}>
+                      <td className="muted small" style={{ paddingInlineStart: 28 }}>
                         {v.label}
                       </td>
                       <td className="r small">{v.sent}</td>

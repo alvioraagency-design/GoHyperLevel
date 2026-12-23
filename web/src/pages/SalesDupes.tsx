@@ -177,7 +177,7 @@ export function SalesDupes() {
                     onKeep={() => setKeeps({ ...keeps, [g.key]: c.id })}
                     others={
                       c.id !== keepId && (
-                        <button className="btn small" style={{ marginTop: 8, marginLeft: 6 }} onClick={() => setMerge({ keep: keepId, from: c.id })}>
+                        <button className="btn small" style={{ marginTop: 8, marginInlineStart: 6 }} onClick={() => setMerge({ keep: keepId, from: c.id })}>
                           {t('In den behaltenen überführen…')}
                         </button>
                       )

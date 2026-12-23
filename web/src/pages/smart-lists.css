@@ -3,7 +3,7 @@
 @container (min-width: 760px) {
   .md-wrap.md-full-list > .md { display: block; }
   .md-wrap.md-full-list > .md > .md-detail { display: none !important; }
-  .md-wrap.md-full-list > .md > .md-list { position: static; max-height: none; overflow: visible; padding-right: 0; }
+  .md-wrap.md-full-list > .md > .md-list { position: static; max-height: none; overflow: visible; padding-inline-end: 0; }
   .md-wrap.md-full-list .md-list table.t th, .md-wrap.md-full-list .md-list table.t td { display: table-cell; }
   .md-wrap.md-full-list .md-list .md-sub { display: none; }
   .md-wrap.md-full-list .md-list .table-wrap { overflow-x: auto; }

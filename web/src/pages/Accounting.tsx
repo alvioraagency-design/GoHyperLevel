@@ -453,7 +453,7 @@ function Entries({ accounts, lockedThrough }: { accounts: any[]; lockedThrough: 
             <Select value={source} onChange={setSource} placeholder={tx('Alle')} options={Object.entries(SOURCES).filter(([k]) => k !== 'storno').map(([k, v]) => [k, tx(v)] as [string, string])} />
           </Field>
         </div>
-        <div style={{ marginLeft: 'auto', marginBottom: 12, display: 'flex', gap: 8 }}>
+        <div style={{ marginInlineStart: 'auto', marginBottom: 12, display: 'flex', gap: 8 }}>
           <a className="btn secondary" data-tour="acc-journal-csv" href={dlHref('/api/accounting/reports/journal.csv', { from, to })}>
             <Icon name="download" /> {tx('Journal (CSV)')}
           </a>

@@ -2,8 +2,8 @@
 .fd-hint { font-size: 13px; color: var(--muted); margin: 4px 0 10px; }
 .fd-hint code, .fd code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 0 4px; }
 .fd-title { font-weight: 600; margin: 10px 0 4px; }
-.fd-note { border: 1px solid var(--line); border-left: 4px solid var(--yellow); border-radius: 10px; background: var(--panel); padding: 10px 14px; font-size: 13px; margin: 8px 0 12px; }
-.fd-note.ok { border-left-color: var(--green); }
+.fd-note { border: 1px solid var(--line); border-inline-start: 4px solid var(--yellow); border-radius: 10px; background: var(--panel); padding: 10px 14px; font-size: 13px; margin: 8px 0 12px; }
+.fd-note.ok { border-inline-start-color: var(--green); }
 .fd-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
 .fd-rows { display: grid; gap: 6px; }
 .fd-row { display: flex; gap: 10px; align-items: center; }
@@ -45,7 +45,7 @@
 .fd-frow .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fd-frow .bar { height: 14px; background: var(--line); border-radius: 99px; overflow: hidden; }
 .fd-frow .bar span { display: block; height: 100%; background: var(--brand); border-radius: 99px; }
-.fd-frow .n { text-align: right; white-space: nowrap; }
+.fd-frow .n { text-align: end; white-space: nowrap; }
 .fd-days { display: flex; align-items: flex-end; gap: 3px; height: 90px; margin-bottom: 12px; }
 .fd-days > div { flex: 1; display: flex; gap: 1px; align-items: flex-end; height: 100%; min-width: 3px; }
 .fd-days i { flex: 1; background: var(--brand); opacity: .7; border-radius: 2px 2px 0 0; min-height: 1px; }

@@ -48,7 +48,7 @@
 .undo-btn:hover, .undo-x:hover { background: rgba(255, 255, 255, .12); opacity: 1; }
 .undo-btn:focus-visible, .undo-x:focus-visible { outline: 3px solid var(--undo-accent); outline-offset: -3px; }
 .undo-toast-notice { margin: 0; padding: 8px 16px 12px; font-size: 13px; line-height: 1.4; color: #fde68a; }
-.undo-bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--undo-accent); transform-origin: left; animation: undo-bar linear forwards; }
+.undo-bar { position: absolute; inset-inline-start: 0; bottom: 0; height: 3px; width: 100%; background: var(--undo-accent); transform-origin: left; animation: undo-bar linear forwards; }
 @keyframes undo-bar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @keyframes undo-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
@@ -89,7 +89,7 @@
 .undo-ico { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand-text, var(--brand)); }
 .undo-row-title { font-weight: 600; overflow-wrap: anywhere; }
 .undo-row-meta { margin-top: 2px; }
-.undo-badge { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 99px; background: var(--brand-soft); color: var(--brand-text, var(--brand)); font-size: 11px; font-weight: 600; }
+.undo-badge { display: inline-block; margin-inline-start: 8px; padding: 1px 8px; border-radius: 99px; background: var(--brand-soft); color: var(--brand-text, var(--brand)); font-size: 11px; font-weight: 600; }
 .undo-badge.gray { background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
 .undo-changes { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
 .undo-changes li { display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; }
@@ -99,14 +99,14 @@
 .undo-changes .to { font-weight: 600; overflow-wrap: anywhere; }
 .undo-notice { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--undo-warn-bg); color: var(--undo-warn-fg); border: 1px solid var(--undo-warn-line); font-size: 13px; line-height: 1.4; }
 .undo-big { min-height: var(--undo-hit); padding: 0 20px; font-size: 15px; border-radius: 10px; justify-content: center; }
-.undo-why { max-width: 150px; text-align: right; align-self: center; }
+.undo-why { max-width: 150px; text-align: end; align-self: center; }
 .undo-empty { text-align: center; padding: 36px 16px; color: var(--muted); }
 .undo-empty .ico { opacity: .6; }
 .undo-link-row { margin: 16px 0 0; }
 .undo-link-row a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
 .undo-diff-wrap { overflow-x: auto; margin: 10px 0; }
 .undo-diff { width: 100%; border-collapse: collapse; font-size: 14px; }
-.undo-diff th, .undo-diff td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+.undo-diff th, .undo-diff td { text-align: start; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
 .undo-diff thead th { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 .undo-diff td.now { background: var(--undo-warn-bg); color: var(--undo-warn-fg); font-weight: 600; }
 .undo-diff td.restore { font-weight: 600; color: var(--green); }
@@ -114,7 +114,7 @@
   .undo-row { grid-template-columns: 36px 1fr; }
   .undo-row-act { grid-column: 1 / -1; }
   .undo-row-act .btn { width: 100%; }
-  .undo-why { max-width: none; text-align: left; }
+  .undo-why { max-width: none; text-align: start; }
   .undo-day { top: -14px; }
 }
 

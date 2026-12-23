@@ -282,7 +282,7 @@ function GroupDialog({ initial, onClose, onSaved }: { initial: any | null; onClo
         </button>
       </div>
       {cur.members.length > 0 && (
-        <ol className="cr-lines" style={{ margin: '10px 0', paddingLeft: 22 }}>
+        <ol className="cr-lines" style={{ margin: '10px 0', paddingInlineStart: 22 }}>
           {cur.members.map((x: any, i: number) => (
             <li key={`${x.type}:${x.id}`}>
               <span className="cr-line">

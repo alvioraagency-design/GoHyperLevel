@@ -1068,7 +1068,7 @@ export function WorkflowEditor({ id }: { id: string }) {
             <ErrorSettings w={w} update={update} />
           </MoreFields>
           <hr />
-          <button className="btn secondary" data-tour="wf-export" onClick={() => exportWorkflow(id, w.name)} style={{ marginRight: 8 }}>
+          <button className="btn secondary" data-tour="wf-export" onClick={() => exportWorkflow(id, w.name)} style={{ marginInlineEnd: 8 }}>
             {t('Als JSON exportieren')}
           </button>
           <button className="btn danger" onClick={async () => confirmAsk(t('Workflow löschen?')) && (await act(() => api.del(`/api/workflows/${id}`))) && navigate('workflows')}>

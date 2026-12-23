@@ -436,7 +436,7 @@ function TicketList() {
                       {tk.category ? ` · ${tk.category}` : ''}
                       {tk.source ? ` · ${t(tk.source)}` : ''}
                       {tk.tags.slice(0, 3).map((x: string) => (
-                        <span key={x} className="tag" style={{ marginLeft: 6 }}>
+                        <span key={x} className="tag" style={{ marginInlineStart: 6 }}>
                           {x}
                         </span>
                       ))}
