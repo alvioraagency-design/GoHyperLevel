@@ -32,7 +32,7 @@ export const SETTINGS_GROUPS: readonly TabGroup[] = [
   { id: 'money', tabs: ['billing', 'stripe', 'reviews'] },
   { id: 'ai', tabs: ['ai-providers', 'ai', 'ai-tools', 'voice', 'memory'] },
   { id: 'service', tabs: ['helpdesk'] },
-  { id: 'data', tabs: ['fields', 'custom-values', 'consent', 'api', 'import', 'umzug'] },
+  { id: 'data', tabs: ['domains', 'fields', 'custom-values', 'consent', 'api', 'import', 'umzug'] },
   { id: 'account', tabs: ['company', 'team', 'locations', 'subscription', 'appearance', 'account'] },
 ];
 
@@ -41,7 +41,8 @@ export const SETTINGS_KEYWORDS: Readonly<Record<string, string>> = {
   company: 'Firma Logo Adresse Zeitzone Impressum Webseite Telefon company address logo timezone',
   messaging: 'SMTP Absender Postfach Gmail Outlook Tracking Öffnungen Klicks SMS Twilio Gateway Test eingehend sender mailbox', // i18n-ignore (search keywords matched against typed text)
   deliverability: 'SPF DKIM DMARC DNS Domain Zustellbarkeit Spam deliverability',
-  channels: 'WhatsApp Facebook Instagram Messenger Meta',
+  channels: 'WhatsApp Facebook Instagram Messenger Meta Leads Lead-Formulare واتساب فيسبوك انستجرام ليدز',
+  domains: 'Domain DNS A-Record CNAME HTTPS SSL Subdomain eigene Domain دومين دومينات نطاق', // i18n-ignore (search keywords matched against typed text)
   'more-channels': 'Telegram Discord Slack LinkedIn TikTok Google Business',
   telephony: 'Telefon Anrufe Nummer Voicemail Browser-Telefon Voice phone calls',
   billing: 'Rechnung Steuernummer USt-IdNr IBAN Bank Nummernkreis XRechnung ZUGFeRD Kleinunternehmer Zahlungsziel invoice tax',

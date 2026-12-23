@@ -51,6 +51,7 @@ const { CogneeSettings } = lazyPages(() => import('./CogneeSettings'), 'CogneeSe
 const { ConsentSettings } = lazyPages(() => import('./Consent'), 'ConsentSettings');
 const { CloudAccount } = lazyPages(() => import('./Cloud'), 'CloudAccount');
 const { CustomValuesSettings } = lazyPages(() => import('./CustomValues'), 'CustomValuesSettings');
+const { DomainsSettings } = lazyPages(() => import('./Domains'), 'DomainsSettings');
 
 function useLocationSettings() {
   const loc = useLoad(() => api.get('/api/location'), []);
@@ -869,6 +870,7 @@ export function Settings({ tab: rawTab = 'company' }: { tab?: string }) {
     ['messaging', t('E-Mail & SMS')],
     ['deliverability', t('E-Mail-Zustellung')],
     ['channels', t('Kanäle')],
+    ['domains', t('Domains')],
     ['more-channels', t('Weitere Kanäle')],
     ['telephony', t('Telefonie')],
     ['billing', t('Rechnungen')],
@@ -921,6 +923,11 @@ export function Settings({ tab: rawTab = 'company' }: { tab?: string }) {
         </>
       )}
       {tab === 'more-channels' && <MoreChannelSettings />}
+      {tab === 'domains' && (
+        <PageSuspense>
+          <DomainsSettings />
+        </PageSuspense>
+      )}
       {tab === 'telephony' && (
         <>
           <TelephonySettings />
