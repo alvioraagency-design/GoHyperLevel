@@ -57,7 +57,7 @@ export default {
   "Kostenlos mit deinem vorhandenen Postfach: Hostinger-Mail (smtp.hostinger.com:465), Gmail (smtp.gmail.com:587 + App-Passwort), Brevo-Gratis (300/Tag)…": "ببلاش بالإيميل اللي عندك: إيميل Hostinger (smtp.hostinger.com:465)، أو Gmail (smtp.gmail.com:587 + باسورد تطبيق)، أو Brevo المجاني (300 في اليوم)…",
   "SMTP-Server": "سيرفر SMTP",
   "Port": "البورت",
-  "Benutzer": "اسم المستخدم",
+  "Benutzer": "مستخدم",
   "Passwort": "الباسورد",
   "Absendername": "اسم الراسل",
   "Absender-E-Mail": "إيميل الراسل",

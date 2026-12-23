@@ -333,7 +333,7 @@ export default {
   "Im Menü vorübergehend alles zeigen": "اعرض كل حاجة في القايمة مؤقتًا",
   "Deine Darstellung gilt für dein Konto – auf jedem Gerät. Jede Änderung wirkt sofort": "الشكل بتاعك بيتطبق على حسابك، على كل الأجهزة. أي تغيير بيشتغل على طول",
   "; was deine Agentur festgelegt hat, ist gesperrt": "، واللي الإيجنسي ثبّته مقفول",
-  "Jedes Theme gibt es hell und dunkel; links die helle, rechts die dunkle Ansicht.": "كل ثيم ليه فاتح وغامق، الفاتح على الشمال والغامق على اليمين.",
+  "Jedes Theme gibt es hell und dunkel; links die helle, rechts die dunkle Ansicht.": "كل ثيم ليه فاتح وغامق، الفاتح على اليمين والغامق على الشمال.",
   "Modus": "الوضع",
   "Stil & Fenster": "الستايل والشبابيك",
   "Wie Fenster, Karten, Leisten und Hintergrund aussehen – unabhängig von den Farben. Ein Klick auf eine Voreinstellung, darunter fein abstimmen.": "شكل الشبابيك والكروت والشرايط والخلفية، بعيد عن الألوان. اضغط على اختيار جاهز، وبعد كده ظبط التفاصيل تحت.",
