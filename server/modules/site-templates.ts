@@ -187,6 +187,10 @@ export const siteTemplatesModule: Module = {
           }
           if (!legal.applied) notes.push(legal.message || 'Impressum und Datenschutz enthalten noch Platzhalter: trage unter „Einwilligung & Recht“ die Firmendaten ein und erzeuge die Texte dort mit einem Klick.');
         }
+        if (t.lang === 'ar') {
+          notes.push('غيّر رقم الواتساب في أزرار واتساب (الرقم الموجود مثال) واكتب بيانات شركتك مكان النصوص اللي بتبدأ بـ "اكتب هنا".');
+          if (workflows.length) notes.push(`اتعمل ${workflows.length} أوتوميشن كمسودة. فعّلهم من الأوتوميشن بعد ربط واتساب والإيميل، واعمل قوالب واتساب في ميتا بنفس الأسماء المكتوبة في كل خطوة.`);
+        }
         const out = db.get('SELECT * FROM funnels WHERE id = ?', fid)!;
         const f = JSON.parse(JSON.stringify({ ...out, settings: JSON.parse(out.settings || '{}') }));
         return {
