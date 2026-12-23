@@ -69,7 +69,7 @@ export interface Wiring {
   /** key of a template form (`form:<key>`) → id of the form created for it */
   forms?: Map<string, string>;
   /** template previews: the template's own form specs, shown as a form that sends nothing */
-  previewForms?: Record<string, { name: string; fields: Block[]; settings: Record<string, any> }>;
+  previewForms?: Record<string, { name: string; fields: Record<string, any>[]; settings: Record<string, any> }>;
   now: Date;
 }
 

@@ -14,7 +14,8 @@ export const px = (id: number, w = 1800) => `https://images.pexels.com/photos/${
 export const WA = '966500000000';
 export const waLink = (text: string) => `https://wa.me/${WA}?text=${encodeURIComponent(text)}`;
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const ENT: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ENT[c] ?? c);
 
 /** "Step 2 of 3" with the step names – shows visitors where they are in the funnel (an HTML block, styled by the template CSS). */
 export function stepBar(current: number, labels: string[]): B {
