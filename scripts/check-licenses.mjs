@@ -51,6 +51,9 @@ export function classify(expr) {
   return 'unknown';
 }
 
+/** Font files (SIL OFL) may be bundled and redistributed next to the app; allowed for font packages only. */
+const isBundledFont = (name, license) => name.startsWith('@fontsource/') && license === 'OFL-1.1';
+
 /** All packages from the lockfile with name, version, license and whether they are distributed. */
 export function collect(lock = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8')), pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))) {
   const packages = lock.packages ?? {};
@@ -80,7 +83,7 @@ export function collect(lock = JSON.parse(readFileSync(join(root, 'package-lock.
     }
   }
   return [...byPath.entries()]
-    .map(([path, e]) => ({ name: nameOf(path), version: e.version, license: e.license ?? '', distributed: distributed.has(path), verdict: classify(e.license) }))
+    .map(([path, e]) => ({ name: nameOf(path), version: e.version, license: e.license ?? '', distributed: distributed.has(path), verdict: isBundledFont(nameOf(path), e.license) ? 'permissive' : classify(e.license) }))
     .sort((a, b) => a.name.localeCompare(b.name) || String(a.version).localeCompare(String(b.version)));
 }
 
