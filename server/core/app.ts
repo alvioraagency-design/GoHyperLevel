@@ -28,7 +28,7 @@ import { sha256 } from './util.js';
 import { errorText } from '../i18n/errors-en.js';
 import { errorTextEs } from '../i18n/errors-es.js';
 import { errorTextAr } from '../i18n/errors-ar.js';
-import { dataText, type DataLang } from '../i18n/data.js';
+import { dataText, requestLang, type DataLang } from '../i18n/data.js';
 import { AI_PROBLEM_TEXTS } from '../i18n/data/status.js';
 
 export interface Config {
@@ -216,7 +216,7 @@ export function createApp(config: Config, modules: Module[]) {
 
   const trusted = trustedProxies(config.trustedProxies);
   const server = createServer((req, res) => {
-    handle(app, req, res, trusted).catch((e) => {
+    requestLang.run(String(req.headers['x-pghl-lang'] ?? ''), () => handle(app, req, res, trusted)).catch((e) => {
       console.error(e);
       if (!res.headersSent) send(res, 500, { error: 'Interner Fehler' });
     });

@@ -1,5 +1,10 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import type { IncomingMessage } from 'node:http';
+import { DATA_AR } from './data-ar.js';
 import { makeTranslator, type Translator } from './translate.js';
+
+/** The web app's language of the request being answered (header x-pghl-lang), set per request in core/app.ts. */
+export const requestLang = new AsyncLocalStorage<string>();
 
 /**
  * Texts the server builds for the web app's screens – catalogue names and descriptions, status lines, hints, labels of
@@ -25,6 +30,19 @@ export function dataLang(req: IncomingMessage | undefined): DataLang | null {
 
 const translators = new WeakMap<object, Translator>();
 
+/** Arabic requests get English as the data language (DataLang has no Arabic); here the Arabic texts are laid over it. */
+const arMaps = new WeakMap<object, Record<string, string>>();
+function langMap(dict: DataDict, lang: DataLang): Readonly<Record<string, string>> {
+  if (lang !== 'en' || requestLang.getStore() !== 'ar') return dict[lang];
+  let m = arMaps.get(dict);
+  if (!m) {
+    m = { ...dict.en };
+    for (const k of Object.keys(m)) if (DATA_AR[k]) m[k] = DATA_AR[k];
+    arMaps.set(dict, m);
+  }
+  return m;
+}
+
 function translator(map: Readonly<Record<string, string>>): Translator {
   let t = translators.get(map);
   if (!t) {
@@ -36,7 +54,7 @@ function translator(map: Readonly<Record<string, string>>): Translator {
 
 /** One text in the requested language (unchanged for German and for texts the dictionary does not know). */
 export function dataText(text: string, lang: DataLang | null, dict: DataDict): string {
-  return lang && text ? translator(dict[lang])(text) : text;
+  return lang && text ? translator(langMap(dict, lang))(text) : text;
 }
 
 /**
@@ -45,7 +63,7 @@ export function dataText(text: string, lang: DataLang | null, dict: DataDict): s
  */
 export function localizeData<T>(value: T, lang: DataLang | null, dict: DataDict, fields: readonly string[]): T {
   if (!lang) return value;
-  const t = translator(dict[lang]);
+  const t = translator(langMap(dict, lang));
   const names = new Set(fields);
   const walk = (v: unknown, translate: boolean): unknown => {
     if (typeof v === 'string') return translate ? t(v) : v;
