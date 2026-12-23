@@ -1742,7 +1742,7 @@ export const DATA_AR: Readonly<Record<string, string>> = {
   "Konzept, Design, Entwicklung, Inhalte und Go-live – mit Kundenfreigaben und Abhängigkeiten.": "الكونسبت، التصميم، التطوير، المحتوى والإطلاق – مع موافقات العميل والاعتماديات.",
   "Dienstleistung": "الخدمات",
   "Handwerk & Lokal": "الحرف والخدمات المحلية",
-  "Gesundheit": "صحة العلاقة",
+  "Gesundheit": "الصحة",
   "Immobilien": "العقارات",
   "Verkauf & Kurse": "المبيعات والكورسات",
   "Events & Webinare": "الإيفنتات والويبينارات",
