@@ -1,4 +1,5 @@
 import type { Module } from '../core/app.js';
+import type { Param } from '../core/db.js';
 import { notFound } from '../core/http.js';
 import { cloudEnabled, phaseOf, tenantById, tenantLocationIds, tenantPlanKey, tenantSub, type Tenant } from './cloud.js';
 import { monthKey } from '../services/saas.js';
@@ -32,7 +33,7 @@ export const platformAccountsModule: Module = {
       if (ok) tables.add(t);
       return ok;
     };
-    const num = (table: string, sql: string, ...args: unknown[]): number => {
+    const num = (table: string, sql: string, ...args: Param[]): number => {
       if (!has(table)) return 0;
       try {
         return Number(db.get<{ n: number }>(sql, ...args)?.n ?? 0);
