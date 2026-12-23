@@ -3,6 +3,7 @@ import { cleanSiteSettings } from './site-settings.js';
 import { FUNNEL_TEMPLATES } from './site-templates-funnels.js';
 import { AR_FUNNEL_TEMPLATES } from './site-templates-funnels-ar.js';
 import { AR_MEDICAL_TEMPLATES } from './site-templates-ar-medical.js';
+import { AR_ELEVATOR_TEMPLATES } from './site-templates-ar-elevators.js';
 import { SITE_TEMPLATES } from './site-templates-sites.js';
 import type { FormKind, SiteTemplate } from './site-templates-kit.js';
 
@@ -12,7 +13,7 @@ import type { FormKind, SiteTemplate } from './site-templates-kit.js';
  * the site's name, dates for countdowns, links `page:<path>` → `page:<id>`).
  */
 
-export const TEMPLATES: SiteTemplate[] = [...AR_FUNNEL_TEMPLATES, ...AR_MEDICAL_TEMPLATES, ...SITE_TEMPLATES, ...FUNNEL_TEMPLATES];
+export const TEMPLATES: SiteTemplate[] = [...AR_FUNNEL_TEMPLATES, ...AR_MEDICAL_TEMPLATES, ...AR_ELEVATOR_TEMPLATES, ...SITE_TEMPLATES, ...FUNNEL_TEMPLATES];
 export const CATEGORIES = ['السوق العربي', 'Dienstleistung', 'Handwerk & Lokal', 'Gesundheit', 'Immobilien', 'Verkauf & Kurse', 'Events & Webinare', 'Lead-Funnel', 'Persönlich'];
 export const templateOf = (id: unknown) => TEMPLATES.find((t) => t.id === id);
 
