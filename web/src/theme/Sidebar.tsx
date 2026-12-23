@@ -76,7 +76,7 @@ function NavLink({ to, className, tour, dept, label, children, ...events }: { to
 }
 
 /** Platform approval mode: the owner's account requests, always in the sidebar with the number waiting (0 shows "nothing waiting"). */
-function RequestsLink({ on, rail, t, tipFor }: { on: boolean; rail: boolean; t: TFn; tipFor: (label: string) => React.HTMLAttributes<HTMLAnchorElement> }) {
+function RequestsLink({ on, accountsOn, rail, t, tipFor }: { on: boolean; accountsOn: boolean; rail: boolean; t: TFn; tipFor: (label: string) => React.HTMLAttributes<HTMLAnchorElement> }) {
   const [n, setN] = useState<number | null>(null);
   useEffect(() => {
     let live = true;
@@ -97,13 +97,22 @@ function RequestsLink({ on, rail, t, tipFor }: { on: boolean; rail: boolean; t: 
   if (n === null) return null;
   const label = t('Registrierungsanfragen');
   return (
-    <span className="nav-item">
+    <>
+      <span className="nav-item">
       <NavLink to="requests" className={on ? 'on' : ''} label={rail ? label : undefined} {...tipFor(label)}>
         <Icon name="inbox" size={18} />
         <span className="nav-label">{label}</span>
         {n > 0 && <span className="nav-badge hot">{n}</span>}
       </NavLink>
-    </span>
+      </span>
+      {/* The owner's account monitor: every agency and single account, its usage and the suspend actions (pages/PlatformAccounts.tsx). */}
+      <span className="nav-item">
+        <NavLink to="accounts" className={accountsOn ? 'on' : ''} label={rail ? t('Konten') : undefined} {...tipFor(t('Konten'))}>
+          <Icon name="shield" size={18} />
+          <span className="nav-label">{t('Konten')}</span>
+        </NavLink>
+      </span>
+    </>
   );
 }
 
@@ -271,7 +280,7 @@ export function Sidebar({ session, cur, route, open, entries, childrenOf, preloa
               </NavLink>
               {dotsKey('agency', t('Agentur'))}
             </span>
-            <RequestsLink on={cur === 'requests'} rail={rail} t={t} tipFor={tipFor} />
+            <RequestsLink on={cur === 'requests'} accountsOn={cur === 'accounts'} rail={rail} t={t} tipFor={tipFor} />
             <div className="group">{t('Sub-Account')}</div>
           </>
         )}

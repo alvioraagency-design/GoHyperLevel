@@ -208,4 +208,5 @@ export default {
   "Felder ausfüllen": "املأ الحقول",
   "Version dieser Installation": "إصدار التثبيت ده",
   "Registrierungsanfragen": "طلبات التسجيل",
+  "Konten": "الحسابات",
 } satisfies Catalog;

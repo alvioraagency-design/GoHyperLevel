@@ -213,4 +213,5 @@ export default {
   'Felder ausfüllen': 'Fill in the fields',
   'Version dieser Installation': 'Version of this installation',
   "Registrierungsanfragen": "Sign-up requests",
+  "Konten": "Accounts",
 } satisfies Catalog;
