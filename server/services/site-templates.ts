@@ -1,5 +1,6 @@
 import type { Block } from './site-blocks.js';
 import { cleanSiteSettings } from './site-settings.js';
+import { SITE_TEMPLATE_CONTENT_AR } from '../i18n/site-templates-content-ar.js';
 import { FUNNEL_TEMPLATES } from './site-templates-funnels.js';
 import { AR_FUNNEL_TEMPLATES } from './site-templates-funnels-ar.js';
 import { AR_MEDICAL_TEMPLATES } from './site-templates-ar-medical.js';
@@ -44,7 +45,8 @@ export interface FormSpec {
 }
 const consent = { id: 'f9', type: 'consent', label: 'Ich stimme der Verarbeitung meiner Daten gemäß Datenschutzerklärung zu.', name: 'consent', required: true };
 /** Fields of the form the apply step creates when the account has none to use. */
-export function formSpec(kind: FormKind | undefined, siteName: string): FormSpec {
+export function formSpec(kind: FormKind | undefined, siteName: string, lang?: string): FormSpec {
+  if (lang === 'ar') return formSpecAr(kind, siteName);
   const field = (id: string, type: string, label: string, name: string, required = false, extra: Record<string, any> = {}) => ({ id, type, label, name, required, ...extra });
   switch (kind) {
     case 'optin':
@@ -60,6 +62,75 @@ export function formSpec(kind: FormKind | undefined, siteName: string): FormSpec
         settings: { submit_text: 'Nachricht senden', thank_you: 'Danke! Wir melden uns in Kürze.' },
       };
   }
+}
+
+/** The same forms in Arabic (phone first, e-mail optional where the Arab market writes on WhatsApp). */
+function formSpecAr(kind: FormKind | undefined, siteName: string): FormSpec {
+  const field = (id: string, type: string, label: string, name: string, required = false, extra: Record<string, any> = {}) => ({ id, type, label, name, required, ...extra });
+  const consentAr = { id: 'f9', type: 'consent', label: 'موافق إنكم تتواصلوا معايا بخصوص طلبي، وأقدر أوقف الرسايل في أي وقت.', name: 'consent', required: true };
+  const phone = (required = true) => field('f4', 'phone', 'رقم الموبايل (واتساب)', 'phone', required);
+  switch (kind) {
+    case 'optin':
+      return { name: `${siteName} – تسجيل`, fields: [field('f1', 'text', 'الاسم', 'first_name', true), field('f3', 'email', 'الإيميل', 'email', true), phone(false), consentAr], settings: { submit_text: 'ابعتها لي مجاناً', thank_you: 'شكراً! بص على الإيميل.' } };
+    case 'registration':
+      return { name: `${siteName} – تسجيل`, fields: [field('f1', 'text', 'الاسم', 'first_name', true), field('f3', 'email', 'الإيميل', 'email', true), phone(false), consentAr], settings: { submit_text: 'سجّل مجاناً', thank_you: 'شكراً! هيوصلك إيميل حالاً.' } };
+    case 'application':
+      return { name: `${siteName} – تقديم`, fields: [field('f1', 'text', 'الاسم', 'first_name', true), phone(), field('f3', 'email', 'الإيميل', 'email', true), field('f5', 'textarea', 'هدفك إيه؟ وإيه اللي شاغلك دلوقتي؟', 'message', true), consentAr], settings: { submit_text: 'ابعت طلبك', thank_you: 'شكراً على طلبك!' } };
+    default:
+      return {
+        name: `${siteName} – تواصل`,
+        fields: [field('f1', 'text', 'الاسم', 'first_name', true), phone(), field('f3', 'email', 'الإيميل (اختياري)', 'email'), field('f5', 'textarea', 'رسالتك', 'message', true), consentAr],
+        settings: { submit_text: 'ابعت الرسالة', thank_you: 'شكراً! هنرد عليك قريب.' },
+      };
+  }
+}
+
+/** Arabic fonts in place of the template's Latin ones (same character: serif → El Messiri, geometric → Alexandria, others → Cairo). */
+const AR_FONT: Record<string, string> = { serif: 'ar_elmessiri', geometric: 'ar_alexandria', slab: 'ar_changa' };
+const AR_KEEP = new Set(['id', 'slug', 'category', 'kind', 'type', 'url', 'url2', 'cta_url', 'src', 'image', 'href', 'css', 'tokens', 'form_id', 'calendar_slug', 'product_id', 'collection_id', 'preset', 'thanks', 'needs', 'form', 'legal']);
+const arCache = new Map<string, SiteTemplate>();
+
+/**
+ * A German built-in template in Arabic: its texts through SITE_TEMPLATE_CONTENT_AR, right to left, Arabic fonts, and an Arabic
+ * privacy page in place of the German legal pages (Impressum and Widerruf are German law). Arabic templates come back unchanged.
+ */
+/** Any data (a collection preset, its samples) with its known German texts in Arabic; `keep` names keys whose values stay as they are. */
+export function arabicData<T>(v: T, keep: Set<string> = AR_KEEP): T {
+  const walk = (x: any, key = ''): any => {
+    if (typeof x === 'string') return keep.has(key) || /_(field|fields|dir)$/.test(key) ? x : (SITE_TEMPLATE_CONTENT_AR[x] ?? x);
+    if (Array.isArray(x)) return x.map((y) => walk(y, key));
+    if (x && typeof x === 'object') return Object.fromEntries(Object.entries(x).map(([k, y]) => [k, walk(y, k)]));
+    return x;
+  };
+  return walk(v);
+}
+
+export function localizeTemplate(t: SiteTemplate, lang: string | undefined): SiteTemplate {
+  if (lang !== 'ar' || t.lang) return t;
+  const hit = arCache.get(t.id);
+  if (hit) return hit;
+  const dict = SITE_TEMPLATE_CONTENT_AR;
+  const walk = (v: any, key = ''): any => {
+    if (typeof v === 'string') return AR_KEEP.has(key) ? v : (dict[v] ?? v);
+    if (Array.isArray(v)) return v.map((x) => walk(x, key === 'needs' || key === 'legal' || key === 'tags' ? key : ''));
+    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, AR_KEEP.has(k) && typeof x !== 'string' ? x : walk(x, k)]));
+    return v;
+  };
+  const german = new Set(['impressum', 'widerruf']);
+  const drop = (list?: [string, string][]) => list?.filter(([, to]) => !german.has(to));
+  const out = walk(t) as SiteTemplate;
+  const fonts = t.tokens.fonts ?? {};
+  const ar: SiteTemplate = {
+    ...out,
+    lang: 'ar',
+    legal: [],
+    tokens: { ...t.tokens, fonts: { heading: AR_FONT[String(fonts.heading)] ?? 'ar_cairo', body: 'ar_tajawal' } },
+    pages: out.pages.filter((p) => !german.has(p.slug)),
+    menu: drop(out.menu),
+    footer: out.footer ? { ...out.footer, columns: out.footer.columns?.map((c) => ({ ...c, links: drop(c.links) ?? [] })) } : out.footer,
+  };
+  arCache.set(t.id, ar);
+  return ar;
 }
 
 export interface Wiring {

@@ -3,9 +3,9 @@ import { HttpError, bad, html, notFound, str, type Ctx } from '../core/http.js';
 import { id, now, slugify } from '../core/util.js';
 import { cleanBlocks } from '../services/site-layout.js';
 import { pageUrl, renderPage } from '../services/site-render.js';
-import { CATEGORIES, TEMPLATES, formSpec, settingsOf, templateMeta, templateOf, wireBlocks, type Wiring } from '../services/site-templates.js';
+import { CATEGORIES, TEMPLATES, formSpec, settingsOf, templateMeta, templateOf, localizeTemplate, wireBlocks, type Wiring } from '../services/site-templates.js';
 import { callRoute } from '../services/route-call.js';
-import { dataLang, localizeData } from '../i18n/data.js';
+import { dataLang, localizeData, requestLang } from '../i18n/data.js';
 import { SITE_TEMPLATE_TEXTS } from '../i18n/data/templates-sites.js';
 import type { Tool } from './mcp.js';
 
@@ -31,7 +31,8 @@ export const siteTemplatesModule: Module = {
     const tplOr404 = (idv: string) => {
       const t = templateOf(idv);
       if (!t) throw notFound('Vorlage nicht gefunden');
-      return t;
+      // The Arabic web app gets the built-in German templates with Arabic content (right to left, Arabic fonts and forms).
+      return localizeTemplate(t, requestLang.getStore());
     };
 
     router.get('/api/site-templates', 'location', (ctx) => {
@@ -89,21 +90,21 @@ export const siteTemplatesModule: Module = {
         const chosen = own('calendars', 'slug', b.calendar_slug) ?? (b.calendar_slug ? undefined : db.get('SELECT * FROM calendars WHERE location_id = ? ORDER BY created_at LIMIT 1', loc));
         if (b.calendar_slug && !chosen) throw bad('Kalender nicht gefunden');
         wiring.calendar_slug = chosen?.slug ?? '';
-        if (!chosen) notes.push('Du hast noch keinen Kalender: lege unter „Kalender“ einen an und wähle ihn im Block „Kalender“.');
+        if (!chosen) notes.push(t.lang === 'ar' ? 'لسه معندكش كالندر: اعمل واحد من قسم الكالندر واختاره في بلوك الكالندر.' : 'Du hast noch keinen Kalender: lege unter „Kalender“ einen an und wähle ihn im Block „Kalender“.');
       }
       if (t.needs.includes('product')) {
         const chosen = own('products', 'id', b.product_id);
         if (b.product_id && !chosen) throw bad('Produkt nicht gefunden');
         wiring.product_id = chosen?.id ?? '';
-        if (!chosen) notes.push('Wähle im Block „Produkt“ das Produkt, das hier verkauft wird (Rechnungen → Produkte; Stripe verbinden, damit der Kauf-Button erscheint).');
+        if (!chosen) notes.push(t.lang === 'ar' ? 'اختار في بلوك المنتج المنتج اللي هيتباع هنا (الفواتير ← المنتجات، واربط Stripe عشان يظهر زرار الشراء).' : 'Wähle im Block „Produkt“ das Produkt, das hier verkauft wird (Rechnungen → Produkte; Stripe verbinden, damit der Kauf-Button erscheint).');
       }
 
       db.insert('funnels', { id: fid, location_id: loc, name: firma, slug: uniqueSlug(slug), kind: t.kind, settings: {}, created_at: now(), updated_at: now() });
       try {
         if (t.needs.includes('form') && !wiring.form_id) {
           try {
-            const spec = formSpec(t.form, firma);
-            const form = await callRoute(app, ctx, 'POST', '/api/forms', { name: spec.name, fields: spec.fields, settings: { ...spec.settings, tags: [`vorlage:${t.id}`] } });
+            const spec = formSpec(t.form, firma, t.lang);
+            const form = await callRoute(app, ctx, 'POST', '/api/forms', { name: spec.name, fields: spec.fields, settings: { ...spec.settings, ...(t.lang ? { lang: t.lang } : {}), tags: [`vorlage:${t.id}`] } });
             wiring.form_id = form.id;
             createdForm = true;
           } catch (e) {
@@ -123,7 +124,7 @@ export const siteTemplatesModule: Module = {
         const pageIds = t.pages.map((p) => ({ ...p, pid: id() }));
         for (const p of pageIds) wiring.pages.set(p.slug, p.pid);
         for (const c of t.collections ?? []) {
-          const created = await callRoute(app, ctx, 'POST', `/api/funnels/${fid}/collections`, { preset: c.preset, name: c.name, slug: c.slug, singular: c.singular, with_samples: b.samples !== false && c.samples !== false });
+          const created = await callRoute(app, ctx, 'POST', `/api/funnels/${fid}/collections`, { preset: c.preset, name: c.name, slug: c.slug, singular: c.singular, with_samples: b.samples !== false && c.samples !== false, ...(t.lang ? { lang: t.lang } : {}) });
           wiring.collections.set(c.preset, created.id);
         }
         const settings = settingsOf(t, wiring);
@@ -188,7 +189,7 @@ export const siteTemplatesModule: Module = {
           if (!legal.applied) notes.push(legal.message || 'Impressum und Datenschutz enthalten noch Platzhalter: trage unter „Einwilligung & Recht“ die Firmendaten ein und erzeuge die Texte dort mit einem Klick.');
         }
         if (t.lang === 'ar') {
-          notes.push('غيّر رقم الواتساب في أزرار واتساب (الرقم الموجود مثال) واكتب بيانات شركتك مكان النصوص اللي بتبدأ بـ "اكتب هنا".');
+          notes.push(t.id.startsWith('ar-') ? 'غيّر رقم الواتساب في أزرار واتساب (الرقم الموجود مثال) واكتب بيانات شركتك مكان النصوص اللي بتبدأ بـ "اكتب هنا".' : 'النصوص والأسعار والآراء في الصفحات أمثلة: غيّرها ببيانات شركتك الحقيقية قبل النشر.');
           if (workflows.length) notes.push(`اتعمل ${workflows.length} أوتوميشن كمسودة. فعّلهم من الأوتوميشن بعد ربط واتساب والإيميل، واعمل قوالب واتساب في ميتا بنفس الأسماء المكتوبة في كل خطوة.`);
         }
         const out = db.get('SELECT * FROM funnels WHERE id = ?', fid)!;

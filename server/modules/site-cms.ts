@@ -8,8 +8,14 @@ import { excerptOf, stripMarkdown } from '../services/markdown.js';
 import { FIELD_LABEL, FIELD_TYPES, PRESETS, cleanData, cleanFields, cleanSettings, defaultDetail, display, fillTemplate, listItems, presetOf, type CollectionSettings, type Field, type ItemView } from '../services/site-cms.js';
 import { imgTag, siteBlocks, type Block, type BlockEnv } from '../services/site-blocks.js';
 import { cleanBlocks } from '../services/site-layout.js';
+import { arabicData } from '../services/site-templates.js';
 import { renderPage } from '../services/site-render.js';
 import { pageUrl } from '../services/site-url.js';
+
+/** Keys of a collection preset whose values are names in code (field keys, block types, slugs), not texts. */
+/** In sample entries every key is a field of the collection (one may be called "type"): only links and addresses stay. */
+const SAMPLE_KEEP = new Set(['url', 'image', 'src', 'slug', 'apply_email', 'email', 'website']);
+const PRESET_KEEP = new Set(['key', 'type', 'slug', 'field', 'url', 'image', 'src', 'id', 'format', 'icon', 'sort', 'order', 'layout', 'view']);
 
 /**
  * CMS collections for websites: your own record types (team, projects, products, testimonials, FAQ, jobs …) with fields you define.
@@ -339,7 +345,9 @@ export const siteCmsModule: Module = {
       const f = funnelOr404(ctx);
       const b = ctx.body ?? {};
       if (db.get<{ n: number }>('SELECT COUNT(*) AS n FROM site_collections WHERE funnel_id = ?', f.id)!.n >= MAX_COLLECTIONS) throw bad(`Höchstens ${MAX_COLLECTIONS} Sammlungen je Website`);
-      const preset = presetOf(b.preset);
+      const base = presetOf(b.preset);
+      // A site in Arabic (template applied from the Arabic web app): the preset's names, labels and samples in Arabic.
+      const preset = base && b.lang === 'ar' ? { ...arabicData({ ...base, detail: undefined, samples: undefined }, PRESET_KEEP), samples: arabicData(base.samples, SAMPLE_KEEP), detail: () => arabicData(base.detail(), PRESET_KEEP) } as typeof base : base;
       const name = str(b.name || preset?.name, 'Name', { required: true, max: 80 });
       const slug = slugify(String(b.slug || preset?.slug || name));
       slugOk(f.id, slug);
