@@ -1,5 +1,6 @@
-import { buildArFunnel, consentAr, fld, nameF, phoneF, radio, sel } from './site-templates-ar-build.js';
+import { buildArFunnel, withBoost, consentAr, fld, nameF, phoneF, radio, sel } from './site-templates-ar-build.js';
 import { px } from './site-templates-ar-kit.js';
+import { MEDICAL_BOOSTS } from './site-templates-ar-boost-medical.js';
 import type { SiteTemplate } from './site-templates-kit.js';
 
 /** Arabic medical funnels by specialty (the general clinic funnel is in site-templates-funnels-ar.ts). */
@@ -7,7 +8,7 @@ const CAT = 'السوق العربي';
 const EG = '01xxxxxxxxx';
 
 // ------------------------------------------------------------------------------------------------- dental: implants & smile
-const dental = buildArFunnel({
+const dental = buildArFunnel(withBoost({
   id: 'ar-dental-smile',
   name: 'فانل عيادة أسنان: تقييم مجاني ← أسئلة الحالة ← حجز ← تجهيز',
   category: CAT,
@@ -89,10 +90,10 @@ const dental = buildArFunnel({
     noshow: ['dental_noshow', 'يا {{contact.first_name|}}، افتقدناك النهارده 🙏 تحب نحجز لك ميعاد تاني؟'],
     after: { wa: ['dental_after', 'حمد لله على السلامة يا {{contact.first_name|}} 😁\nلو عندك أي سؤال عن خطة العلاج، إحنا هنا.'], review: true },
   },
-});
+}, MEDICAL_BOOSTS['ar-dental-smile']));
 
 // ---------------------------------------------------------------------------------------------- dermatology & laser
-const derma = buildArFunnel({
+const derma = buildArFunnel(withBoost({
   id: 'ar-derma-laser',
   name: 'فانل جلدية وليزر: استشارة بشرة ← حجز ← تجهيز للجلسة',
   category: CAT,
@@ -159,10 +160,10 @@ const derma = buildArFunnel({
     noshow: ['derma_noshow', 'يا {{contact.first_name|}}، افتقدناكي النهارده 🌸 تحبي نحجز ميعاد تاني؟'],
     after: { wa: ['derma_after', 'شكراً لزيارتك يا {{contact.first_name|}} 🌸\nلو حصل أي احمرار أو عندك سؤال بعد الجلسة، كلمينا هنا.'], review: true },
   },
-});
+}, MEDICAL_BOOSTS['ar-derma-laser']));
 
 // --------------------------------------------------------------------------------------------------------------- pediatrics
-const pediatrics = buildArFunnel({
+const pediatrics = buildArFunnel(withBoost({
   id: 'ar-pediatrics',
   name: 'فانل عيادة أطفال: حجز كشف ← اختيار الميعاد ← استعداد للزيارة',
   category: CAT,
@@ -221,10 +222,10 @@ const pediatrics = buildArFunnel({
     noshow: ['peds_noshow', 'يا {{contact.first_name|}}، افتقدناكم النهارده. {{contact.custom.child_name}} بخير؟ تحب نحجز ميعاد تاني؟'],
     after: { wa: ['peds_after', 'ألف سلامة على {{contact.custom.child_name}} 💙\nلو السخونية مانزلتش أو عندك أي سؤال عن الدوا، ابعت لنا هنا.'], review: true },
   },
-});
+}, MEDICAL_BOOSTS['ar-pediatrics']));
 
 // ------------------------------------------------------------------------------------------------ physiotherapy & orthopedics
-const physio = buildArFunnel({
+const physio = buildArFunnel(withBoost({
   id: 'ar-physio',
   name: 'فانل علاج طبيعي وعظام: تقييم الألم ← أسئلة ← حجز ← تجهيز',
   category: CAT,
@@ -298,10 +299,10 @@ const physio = buildArFunnel({
     noshow: ['physio_noshow', 'يا {{contact.first_name|}}، افتقدناك النهارده. تحب نحجز جلسة تانية؟'],
     after: { wa: ['physio_after', 'إزيك بعد الجلسة يا {{contact.first_name|}}؟ 💪\nمتنساش التمارين، ولو حسيت بأي ألم زيادة كلمنا.'], review: true },
   },
-});
+}, MEDICAL_BOOSTS['ar-physio']));
 
 // ------------------------------------------------------------------------------------------------------- home lab tests (KSA)
-const homeLab = buildArFunnel({
+const homeLab = buildArFunnel(withBoost({
   id: 'ar-home-lab',
   name: 'فانل مختبر تحاليل منزلية: اختيار الباقة ← موعد السحب ← تعليمات قبل الفحص',
   category: CAT,
@@ -365,6 +366,6 @@ const homeLab = buildArFunnel({
     qualify: { form: 'visit', tag: 'موعد-سحب', field: 'day', hot: ['اليوم', 'بكرة'], notify: ['⏱ زيارة سحب {{contact.custom.day}}: {{contact.name}}', 'الفترة: {{contact.custom.slot}} – الأشخاص: {{contact.custom.persons}}\n{{contact.city}} / {{contact.custom.district}}\nوزّعها على الأخصائي الحين.'], task: 'وزّع زيارة {{contact.name}} على أخصائي ({{contact.custom.day}} – {{contact.custom.slot}})', extra: [{ type: 'whatsapp_send', mode: 'auto', template: 'lab_visit_received', language: 'ar', values: { '1': '{{contact.first_name|}}' }, body: 'تم يا {{contact.first_name|}} ✅ موعدك {{contact.custom.day}} ({{contact.custom.slot}}).\nتعليمات قبل الفحص هنا: {{page:prep}}' }, { type: 'add_tag', tags: ['موعد-مؤكد'] }] },
     replied: 'المتابعة الأوتوماتيك وقفت. أكد الموعد معه.',
   },
-});
+}, MEDICAL_BOOSTS['ar-home-lab']));
 
 export const AR_MEDICAL_TEMPLATES: SiteTemplate[] = [dental, derma, pediatrics, physio, homeLab];

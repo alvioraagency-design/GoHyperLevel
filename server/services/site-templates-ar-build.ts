@@ -40,6 +40,8 @@ export interface StepPage {
   cards?: [string, string[]][];
   button?: [text: string, waText: string];
   video?: boolean;
+  /** what happens next, in order (thank-you and confirmation steps) */
+  then?: [title: string, text: string][];
 }
 
 export interface FlowItem {
@@ -96,6 +98,18 @@ export interface ArSpec {
     sections: Sec[];
     final: [title: string, text: string, button: string, waText: string];
     wa: string;
+    /** a short line in a bar above everything (a real limit: places, days, a season) */
+    urgency?: string;
+    /** numbers or facts right under the hero (value, label) */
+    trust?: [value: string, label: string][];
+    /** what goes wrong today: cards with the problems, then one line that leads to the offer */
+    pains?: { title: string; items: [title: string, text: string][]; bridge: string };
+    /** the offer as a stack: what is included and what each part is worth, the price, the limit */
+    offer?: { title: string; sub: string; items: [item: string, value: string][]; price: string; was?: string; note: string; button: string };
+    /** risk reversal next to the offer */
+    guarantee?: [title: string, text: string];
+    /** the person behind the service (doctor, engineer, consultant) */
+    expert?: { title: string; name: string; role: string; text: string; img: string; creds: string[] };
   };
   forms: Record<string, { name: string; fields: B[]; settings: B; next?: string }>;
   after: StepPage[];
@@ -229,6 +243,7 @@ function stepPage(spec: ArSpec, st: StepPage, n: number): TemplatePage {
     blocks.push(section(row(side.map((c, i) => col(Math.floor(12 / Math.max(side.length, 1)), i === side.length - 1 ? [c, ...btn] : [c])), { gap: 28, stack: 'tablet' }), { pad_y: 48, width: 'normal', bg: 'token:surface' }));
     if (st.video) blocks.push(section(row([col(12, [{ type: 'video', url: '', title: st.name }])]), { width: 'normal', pad_y: 32 }));
   }
+  if (st.then?.length) blocks.push(howItWorks('الخطوات الجاية', st.then));
   blocks.push(whatsappFloat(spec.landing.wa));
   return { name: st.name, slug: st.slug, seo: { title: `${st.name} – {{firma}}`, noindex: true }, blocks };
 }
@@ -306,6 +321,72 @@ function workflowsOf(f: Flows): NonNullable<SiteTemplate['workflows']> {
   return out;
 }
 
+// --- conversion sections (v2) ---------------------------------------------------------------------------------------------------
+
+const htmlEsc = (x: string) => x.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch] ?? ch);
+
+/** A thin bar above the page with the one real limit (places this week, end of a season). */
+const urgencyBar = (text: string): B => ({ type: 'html', html: `<div class="fx-bar" role="note"><span class="fx-dot" aria-hidden="true"></span>${htmlEsc(text)}</div>` });
+
+/** Facts under the hero as large numbers. */
+const trustBar = (items: [string, string][]): B =>
+  section(row([col(12, [{ type: 'stats', items: items.map(([value, label]) => ({ value, label })) }])]), { anchor: 'trust', pad_y: 34, bg: 'token:bg' });
+
+/** The problems the visitor has today, then the bridge to the offer. */
+const painsSection = (o: NonNullable<ArSpec['landing']['pains']>): B =>
+  section(
+    [
+      row([col(12, [h(o.title, 2, { align: 'center' })])]),
+      row(o.items.map(([t, x]) => col(Math.max(3, Math.floor(12 / Math.min(o.items.length, 4))), [p(`**${t}**\n\n${x}`)])), { stack: 'tablet', valign: 'stretch', gap: 18 }),
+      row([col(12, [p(`**${o.bridge}**`, { align: 'center', fs: { desktop: 118 } })])]),
+    ],
+    { anchor: 'pains', pad_y: 76, bg: 'token:bg' },
+  );
+
+/** The offer: what is included with its worth on one side, the price card with the button and the limit on the other. */
+const offerSection = (o: NonNullable<ArSpec['landing']['offer']>, formTo: string): B =>
+  section(
+    row(
+      [
+        col(7, [p('**العرض**', { fs: { desktop: 86 } }), h(o.title, 2), p(o.sub, { fs: { desktop: 108 } }), p(o.items.map(([i, v]) => `✓ **${i}**  ·  ${v}`).join('\n\n'), { fs: { desktop: 104 } })], { valign: 'center' }),
+        col(5, [p('**سعر العرض**', { align: 'center', fs: { desktop: 92 } }), ...(o.was ? [p(`~~${o.was}~~`, { align: 'center', fs: { desktop: 110 }, color: 'token:muted' })] : []), h(o.price, 2, { align: 'center' }), { type: 'button', text: o.button, url: formTo, align: 'center' }, p(o.note, { align: 'center', fs: { desktop: 88 } })], { bg: '#ffffff', pad: 30, radius: 24, shadow: 'lg', valign: 'center' }),
+      ],
+      { gap: 40, valign: 'center', stack: 'tablet' },
+    ),
+    { anchor: 'offer', pad_y: 84, bg: 'token:surface', width: 'wide' },
+  );
+
+/** Risk reversal: a seal and two lines. */
+const guaranteeSection = ([t, x]: [string, string]): B =>
+  section(row([col(12, [{ type: 'html', html: '<div class="fx-seal" aria-hidden="true">✓</div>' }, h(t, 2, { align: 'center' }), p(x, { align: 'center', fs: { desktop: 106 } })])]), { anchor: 'guarantee', pad_y: 60, width: 'narrow', bg: 'token:bg' });
+
+/** The person behind the service, with credentials. */
+const expertSection = (o: NonNullable<ArSpec['landing']['expert']>, formTo: string): B =>
+  photoSplit({ title: o.title, text: `**${o.name}**  ·  ${o.role}\n\n${o.text}`, points: o.creds, img: o.img, button: ['احجز مع الفريق', formTo], anchor: 'expert', bg: 'token:bg' });
+
+/** On phones: a bar fixed at the bottom with the main action and WhatsApp. */
+const stickyBar = (label: string, to: string, waText: string): B => ({
+  type: 'html',
+  html: `<div class="fx-sticky"><a class="fx-sticky-go" href="${htmlEsc(to)}">${htmlEsc(label)}</a><a class="fx-sticky-wa" href="${htmlEsc(waLink(waText))}" target="_blank" rel="noopener" aria-label="كلمنا واتساب">واتساب</a></div>`,
+});
+
+/** The extra look of the v2 sections. */
+const v2Css = (c: Palette): string =>
+  [
+    `.fx-bar{background:${c.text};color:#fff;text-align:center;font-weight:700;font-size:.92em;padding:9px 14px;display:flex;gap:10px;justify-content:center;align-items:center}`,
+    `.fx-dot{width:9px;height:9px;border-radius:50%;background:${c.accent};box-shadow:0 0 0 0 ${c.accent};animation:fxp 1.8s infinite}@keyframes fxp{70%{box-shadow:0 0 0 9px transparent}100%{box-shadow:0 0 0 0 transparent}}`,
+    `#trust{border-bottom:1px solid var(--line)}#trust .stats b{color:${c.brand};font-weight:900}#trust .stats span{font-weight:600}`,
+    `#pains .row:nth-child(2) .col{background:#fff;border:1px solid var(--line);border-top:4px solid #e5484d;border-radius:18px;padding:1.4em 1.3em}#pains .row:nth-child(2) strong::before{content:"✗ ";color:#e5484d}`,
+    `#pains .row:last-child strong{color:${c.brand};font-size:1.1em}`,
+    `#offer{background:linear-gradient(160deg,${c.soft},var(--c-surface,#fff))}#offer h2{font-weight:900}#offer .col:last-child{border:2px solid ${c.accent}}#offer .col:last-child h2{font-size:clamp(2.2rem,5vw,3.2rem);color:${c.brand};margin:.1em 0}`,
+    `#offer del{opacity:.7}#offer .col:first-child strong{color:${c.brand}}#offer .btn{width:100%;justify-content:center;background:${c.accent};color:#fff}`,
+    `.fx-seal{width:84px;height:84px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;font-size:2.4em;font-weight:900;color:#fff;background:${c.accent};box-shadow:0 0 0 8px ${c.soft}}`,
+    `#guarantee{border-block:1px dashed var(--line)}`,
+    `#expert img{border-radius:24px}#expert strong{color:${c.brand}}`,
+    `.blk-testimonial blockquote::before{content:"★★★★★";display:block;color:#f5a623;letter-spacing:2px;margin-bottom:.4em}`,
+    `.fx-sticky{display:none}@media (max-width:700px){.fx-sticky{display:flex;position:fixed;inset-inline:0;bottom:0;z-index:70;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;box-shadow:0 -8px 24px -12px rgba(0,0,0,.35)}.fx-sticky a{flex:1;text-align:center;font-weight:800;border-radius:12px;padding:13px 10px;text-decoration:none}.fx-sticky-go{background:${c.accent};color:#fff}.fx-sticky-wa{flex:0 0 34%!important;background:#25D366;color:#fff}.fx-wa{display:none}body{padding-bottom:72px}}`,
+  ].join('');
+
 // --- the template ---------------------------------------------------------------------------------------------------------------
 
 export function buildArFunnel(spec: ArSpec): SiteTemplate {
@@ -317,7 +398,22 @@ export function buildArFunnel(spec: ArSpec): SiteTemplate {
     name: spec.steps[0],
     slug: 'start',
     seo: { title: L.seo[0], description: L.seo[1] },
-    blocks: [stepBar(1, spec.steps), ...hero(spec), promiseStrip(L.promises), ...L.sections.map((s) => sectionOf(s, formTo)), finalCta(L.final[0], L.final[1], L.final[2], L.final[3], formTo), whatsappFloat(L.wa)],
+    blocks: [
+      ...(L.urgency ? [urgencyBar(L.urgency)] : []),
+      stepBar(1, spec.steps),
+      ...hero(spec),
+      L.trust ? trustBar(L.trust) : promiseStrip(L.promises),
+      ...(L.pains ? [painsSection(L.pains)] : []),
+      ...L.sections.filter((x) => x[0] !== 'faq' && x[0] !== 'reviews').map((x) => sectionOf(x, formTo)),
+      ...(L.expert ? [expertSection(L.expert, formTo)] : []),
+      ...L.sections.filter((x) => x[0] === 'reviews').map((x) => sectionOf(x, formTo)),
+      ...(L.offer ? [offerSection(L.offer, formTo)] : []),
+      ...(L.guarantee ? [guaranteeSection(L.guarantee)] : []),
+      ...L.sections.filter((x) => x[0] === 'faq').map((x) => sectionOf(x, formTo)),
+      finalCta(L.final[0], L.final[1], L.final[2], L.final[3], formTo),
+      whatsappFloat(L.wa),
+      stickyBar(L.final[2], formTo, L.wa),
+    ],
   };
   const [sm, md, lg] = spec.radius ?? [10, 16, 24];
   return {
@@ -329,12 +425,39 @@ export function buildArFunnel(spec: ArSpec): SiteTemplate {
     description: spec.description,
     tags: spec.tags,
     tokens: { colors: { brand: c.brand, accent: c.accent, surface: c.surface, text: c.text, muted: c.muted, line: c.line }, fonts: { heading: spec.fonts[0], body: spec.fonts[1] }, radius: { sm, md, lg }, scale: { base: 17, ratio: 1.24 } },
-    css: arCss(c) + heroCss(spec.hero, c),
+    css: arCss(c) + heroCss(spec.hero, c) + v2Css(c),
     footer: { text: `© {{firma}} · جميع الحقوق محفوظة${spec.footerNote ? ` · ${spec.footerNote}` : ''}`, columns: [{ title: 'روابط', links: [['سياسة الخصوصية', 'privacy']] }] },
     needs: needsCal ? ['calendar'] : [],
     legal: [],
-    forms: spec.forms,
+    // The questions after the first form one at a time, like a short quiz (progress bar, big answer buttons).
+    forms: Object.fromEntries(Object.entries(spec.forms).map(([k, f]) => [k, k === 'lead' ? f : { ...f, settings: { mode: 'typeform', ...f.settings } }])),
     pages: [landing, ...spec.after.map((st, i) => stepPage(spec, st, i + 2)), privacyAr()],
     workflows: workflowsOf(spec.flows),
+  };
+}
+
+// --- v2 copy on top of a spec ------------------------------------------------------------------------------------------------------
+
+/** The conversion parts of a template (offer, guarantee, problems, facts, the expert, objection answers, next steps per page). */
+export interface Boost {
+  urgency?: string;
+  trust?: [string, string][];
+  pains?: ArSpec['landing']['pains'];
+  offer?: ArSpec['landing']['offer'];
+  guarantee?: [string, string];
+  expert?: ArSpec['landing']['expert'];
+  /** replaces the template's FAQ (answers to the objections that stop people) */
+  faq?: [string, string][];
+  /** steps after the form: page slug → what happens next */
+  then?: Record<string, [string, string][]>;
+}
+
+export function withBoost(spec: ArSpec, b: Boost): ArSpec {
+  const { faq, then, ...landing } = b;
+  const sections: Sec[] = faq ? spec.landing.sections.map((x) => (x[0] === 'faq' ? (['faq', faq, x[2]] as Sec) : x)) : spec.landing.sections;
+  return {
+    ...spec,
+    landing: { ...spec.landing, ...landing, sections },
+    after: spec.after.map((st) => (then?.[st.slug] ? { ...st, then: then[st.slug] } : st)),
   };
 }
