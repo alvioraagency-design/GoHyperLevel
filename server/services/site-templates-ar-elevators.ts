@@ -1,5 +1,6 @@
-import { buildArFunnel, consentAr, fld, nameF, phoneF, radio, sel } from './site-templates-ar-build.js';
+import { buildArFunnel, withBoost, consentAr, fld, nameF, phoneF, radio, sel } from './site-templates-ar-build.js';
 import { px } from './site-templates-ar-kit.js';
+import { ELEVATOR_BOOSTS } from './site-templates-ar-boost-elevators.js';
 import type { SiteTemplate } from './site-templates-kit.js';
 
 /** Arabic elevator funnels (Gulf wording): villa lifts, maintenance contracts, modernisation, commercial and escalators. */
@@ -7,7 +8,7 @@ const CAT = 'السوق العربي';
 const CITIES = ['الرياض', 'جدة', 'مكة المكرمة', 'المدينة المنورة', 'الدمام والخبر', 'الطائف', 'مدينة أخرى'];
 
 // ----------------------------------------------------------------------------------------------------------------- villa lifts
-const villa = buildArFunnel({
+const villa = buildArFunnel(withBoost({
   id: 'ar-elevator-villa',
   name: 'فانل مصاعد الفلل: تصميم المصعد ← مقاسات البيت ← زيارة المصمم',
   category: CAT,
@@ -72,10 +73,10 @@ const villa = buildArFunnel({
     qualify: { form: 'home', tag: 'مقاسات-فيلا', field: 'timeline', hot: ['خلال شهرين'], notify: ['🔥 مصعد فيلا قريب: {{contact.name}}', 'البيت: {{contact.custom.house_state}} – الأدوار: {{contact.custom.floors}} – المكان: {{contact.custom.place}}'], task: 'جهّز اقتراحين كبائن لـ {{contact.name}} قبل الزيارة' },
     replied: 'المتابعة الأوتوماتيك وقفت. حدد معه موعد الزيارة وحط له تاج "موعد-زيارة".',
   },
-});
+}, ELEVATOR_BOOSTS['ar-elevator-villa']));
 
 // ------------------------------------------------------------------------------------------------------ maintenance contracts
-const maintenance = buildArFunnel({
+const maintenance = buildArFunnel(withBoost({
   id: 'ar-elevator-maintenance',
   name: 'فانل عقود صيانة المصاعد: فحص مجاني ← بيانات المصعد ← الباقة المناسبة',
   category: CAT,
@@ -140,10 +141,10 @@ const maintenance = buildArFunnel({
     qualify: { form: 'lift', tag: 'بيانات-مصعد', field: 'current_contract', hot: ['لا', 'نعم ينتهي قريب'], notify: ['🔥 فرصة عقد صيانة: {{contact.name}}', 'المبنى: {{contact.custom.building}} – المصاعد: {{contact.custom.lift_count}} – العمر: {{contact.custom.age}} – الماركة: {{contact.custom.brand}}'], task: 'جهّز عرض باقة صيانة لـ {{contact.name}}' },
     replied: 'المتابعة الأوتوماتيك وقفت. حدد موعد الفحص وحط تاج "موعد-فحص".',
   },
-});
+}, ELEVATOR_BOOSTS['ar-elevator-maintenance']));
 
 // --------------------------------------------------------------------------------------------------------------- modernisation
-const modernization = buildArFunnel({
+const modernization = buildArFunnel(withBoost({
   id: 'ar-elevator-modernization',
   name: 'فانل تحديث المصاعد القديمة: تقييم المصعد ← خيارات التحديث ← زيارة فنية',
   category: CAT,
@@ -208,10 +209,10 @@ const modernization = buildArFunnel({
     qualify: { form: 'scope', tag: 'نطاق-تحديث', field: 'budget', hot: ['تحديث شامل'], notify: ['🔥 تحديث شامل: {{contact.name}}', 'الأجزاء: {{contact.custom.parts}} – العمر: {{contact.custom.age}}'], task: 'جهّز عرض تحديث لـ {{contact.name}}' },
     replied: 'المتابعة الأوتوماتيك وقفت. حدد الزيارة وحط تاج "موعد-زيارة".',
   },
-});
+}, ELEVATOR_BOOSTS['ar-elevator-modernization']));
 
 // ------------------------------------------------------------------------------------------------- commercial & escalators
-const commercial = buildArFunnel({
+const commercial = buildArFunnel(withBoost({
   id: 'ar-elevator-commercial',
   name: 'فانل مصاعد تجارية وسلالم متحركة: طلب عرض للمشروع ← مواصفات ← اجتماع فني',
   category: CAT,
@@ -276,6 +277,6 @@ const commercial = buildArFunnel({
     qualify: { form: 'specs', tag: 'مواصفات-مشروع', field: 'timeline', hot: ['خلال شهر'], notify: ['🔥 مشروع قريب الترسية: {{contact.company}}', 'النوع: {{contact.custom.project_type}} – الأدوار: {{contact.custom.floors}} – المطلوب: {{contact.custom.needs}} – المرحلة: {{contact.custom.stage}}'], task: 'رتّب اجتماع فني مع {{contact.company}}' },
     replied: 'المتابعة الأوتوماتيك وقفت. حدد الاجتماع الفني وحط تاج "اجتماع-فني".',
   },
-});
+}, ELEVATOR_BOOSTS['ar-elevator-commercial']));
 
 export const AR_ELEVATOR_TEMPLATES: SiteTemplate[] = [villa, maintenance, modernization, commercial];

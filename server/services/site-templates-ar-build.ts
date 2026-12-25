@@ -461,3 +461,31 @@ export function withBoost(spec: ArSpec, b: Boost): ArSpec {
     after: spec.after.map((st) => (then?.[st.slug] ? { ...st, then: then[st.slug] } : st)),
   };
 }
+
+/**
+ * The same conversion parts on a template written by hand (the first Arabic funnels): urgency bar on top, problems after the
+ * hero, the expert before the reviews, offer and guarantee before the FAQ, the sticky phone bar at the end, and their look.
+ */
+export function boostTemplate(t: SiteTemplate, b: Boost, colors: { brand: string; brand2: string; accent: string; soft: string; text?: string }, formTo = '#hero'): SiteTemplate {
+  const c = { surface: '#fff', muted: '#64748b', line: '#e5e7eb', text: '#1f2937', ...colors } as Palette;
+  const [first, ...rest] = t.pages;
+  const blocks = [...first.blocks];
+  const at = (anchor: string) => blocks.findIndex((x) => x.anchor === anchor);
+  const insert = (i: number, ...xs: B[]) => blocks.splice(i < 0 ? blocks.length : i, 0, ...xs);
+  if (b.pains) insert(Math.max(at('promises'), at('hero')) + 1, painsSection(b.pains));
+  if (b.expert) insert(at('reviews'), expertSection(b.expert, formTo));
+  const faqAt = () => (at('faq') >= 0 ? at('faq') : at('final'));
+  if (b.offer) insert(faqAt(), offerSection(b.offer, formTo));
+  if (b.guarantee) insert(faqAt(), guaranteeSection(b.guarantee));
+  if (b.faq) {
+    const i = at('faq');
+    if (i >= 0) blocks[i] = sectionOf(['faq', b.faq], formTo);
+  }
+  if (b.urgency) blocks.unshift(urgencyBar(b.urgency));
+  const fin = blocks.find((x) => x.anchor === 'final');
+  const label = fin?.rows?.[0]?.cols?.[0]?.blocks?.find((x: B) => x.type === 'button')?.text ?? 'احجز الآن';
+  const waText = String(blocks.find((x) => x.type === 'html' && /fx-wa/.test(x.html ?? ''))?.html ?? '').match(/text=([^"&]+)/)?.[1];
+  blocks.push(stickyBar(label, formTo, waText ? decodeURIComponent(waText) : 'السلام عليكم'));
+  const pages = [{ ...first, blocks }, ...rest.map((pg) => (b.then?.[pg.slug] ? { ...pg, blocks: [...pg.blocks.slice(0, -1), howItWorks('الخطوات الجاية', b.then[pg.slug]), ...pg.blocks.slice(-1)] } : pg))];
+  return { ...t, pages, css: (t.css ?? '') + v2Css(c) };
+}
