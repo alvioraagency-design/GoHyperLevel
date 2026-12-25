@@ -371,6 +371,44 @@ const CORE: BlockDef[] = [
         { wide: true },
       ),
   },
+  // --- funnel bars (an announcement, the step bar, the WhatsApp button, the mobile action bar): editable fields, no code ------
+  {
+    type: 'notice',
+    css: `.blk-notice .fx-bar{background:var(--text);color:#fff;text-align:center;font-weight:700;font-size:.92em;padding:9px 14px;display:flex;gap:10px;justify-content:center;align-items:center}.blk-notice .fx-dot{width:9px;height:9px;border-radius:50%;background:#ef4444;flex:0 0 auto}`,
+    render: (_env, b) => (b.text ? `<div class="blk blk-notice${hideClasses(b.hide) ? ` ${hideClasses(b.hide)}` : ''}"><div class="fx-bar" role="note"><span class="fx-dot" aria-hidden="true"></span>${escapeHtml(String(b.text))}</div></div>` : ''),
+  },
+  {
+    type: 'progress',
+    css: `.blk-progress .fx-steps{background:#fff;border-bottom:1px solid var(--line)}.blk-progress ol{list-style:none;display:flex;justify-content:center;gap:10px;margin:0 auto;padding:12px 16px;max-width:760px;flex-wrap:wrap}.blk-progress li{display:flex;align-items:center;gap:8px;color:var(--muted);font-weight:700;font-size:.92em}.blk-progress li+li::before{content:"";width:28px;height:2px;background:var(--line)}.blk-progress b{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--line);color:var(--text);font-size:.85em}.blk-progress li.now{color:var(--c-brand)}.blk-progress li.now b{background:var(--c-brand);color:var(--c-on-brand)}@media (max-width:640px){.blk-progress span{display:none}}`,
+    render: (_env, b) => {
+      const items = list(b.items, 6);
+      if (!items.length) return '';
+      const cur = Math.round(clamp(b.current, 1, items.length, 1));
+      const lis = items.map((it, i) => `<li class="${i + 1 < cur ? 'done' : i + 1 === cur ? 'now' : ''}"${i + 1 === cur ? ' aria-current="step"' : ''}><b>${i + 1 < cur ? '✓' : i + 1}</b><span>${escapeHtml(String(it.label ?? ''))}</span></li>`).join('');
+      return `<div class="blk blk-progress"><nav class="fx-steps" aria-label="${escapeHtml(String(b.title || pt(_env.lang, 'progress_label')))}"><ol>${lis}</ol></nav></div>`;
+    },
+  },
+  {
+    type: 'whatsapp',
+    css: `.fx-wa{position:fixed;bottom:18px;inset-inline-start:18px;z-index:60;display:flex;align-items:center;gap:8px;background:#25D366;color:#fff;text-decoration:none;font-weight:800;border-radius:999px;padding:10px 16px 10px 12px;box-shadow:0 10px 26px -8px rgba(0,0,0,.45)}@media (max-width:640px){.fx-wa span{display:none}.fx-wa{padding:12px}}`,
+    render: (env, b) => {
+      const href = waHref(b.phone, b.message);
+      if (!href) return env.preview ? `<div class="blk blk-whatsapp"><p class="muted" style="text-align:center">${escapeHtml(pt(env.lang, 'wa_missing'))}</p></div>` : '';
+      const label = String(b.label || 'WhatsApp');
+      return `<div class="blk blk-whatsapp"><a class="fx-wa" href="${escapeHtml(href)}" target="_blank" rel="noopener" aria-label="${escapeHtml(label)}">${WA_SVG}<span>${escapeHtml(label)}</span></a></div>`;
+    },
+  },
+  {
+    type: 'mobile_bar',
+    css: `.fx-sticky{display:none}@media (max-width:700px){.fx-sticky{display:flex;position:fixed;inset-inline:0;bottom:0;z-index:70;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;box-shadow:0 -8px 24px -12px rgba(0,0,0,.35)}.fx-sticky a{flex:1;text-align:center;font-weight:800;border-radius:12px;padding:13px 10px;text-decoration:none}.fx-sticky-go{background:var(--c-brand);color:var(--c-on-brand)}.fx-sticky-wa{flex:0 0 34%!important;background:#25D366;color:#fff}.fx-wa{display:none}body{padding-bottom:72px}}`,
+    render: (env, b) => {
+      const wa = waHref(b.phone, b.message);
+      const go = b.button_text ? `<a class="fx-sticky-go" href="${escapeHtml(resolveHref(env, String(b.button_url || '#')))}">${escapeHtml(String(b.button_text))}</a>` : '';
+      if (!go && !wa) return '';
+      const label = String(b.wa_label || 'WhatsApp');
+      return `<div class="blk blk-mobile_bar"><div class="fx-sticky">${go}${wa ? `<a class="fx-sticky-wa" href="${escapeHtml(wa)}" target="_blank" rel="noopener" aria-label="${escapeHtml(label)}">${escapeHtml(label)}</a>` : ''}</div></div>`;
+    },
+  },
   {
     type: 'cta',
     css: `.cta{padding:2.2em 1.4em;border-radius:var(--r-lg);text-align:center;background:var(--c-brand);color:var(--c-on-brand)}.cta.dark{background:#111827;color:#fff}.cta.light{background:var(--c-surface);color:var(--text)}.cta h2{margin:0 0 .3em}.cta p{margin:0 0 1.2em;opacity:.92}.cta .btn{background:#fff;color:#111827}.cta.light .btn{background:var(--c-brand);color:var(--c-on-brand)}.cta .btn.secondary{background:transparent;color:inherit;border:2px solid currentColor}.cta .row2{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}`,
@@ -395,12 +433,20 @@ export function renderBlocks(env: BlockEnv, blocks: Block[], o: { bare?: boolean
     // `component` placeholders and sections need the page-wide collectors, so the used flag is set before rendering.
     env.used.add(def.type);
     try {
-      out += def.render(env, b, { bare: !!o.bare });
+      const html = def.render(env, b, { bare: !!o.bare });
+      // In the editor's preview each element carries its id, so a click on the page selects it in the editor (web/public/site-pick.js).
+      out += env.preview && b.id ? markEid(html, String(b.id)) : html;
     } catch (e) {
       console.error(`[site] Block „${def.type}“:`, (e as Error).message);
     }
   }
   return out;
+}
+
+/** Puts `data-eid` on the first element a block printed. */
+export function markEid(html: string, id: string): string {
+  const safe = id.replace(/[^A-Za-z0-9_-]/g, '');
+  return safe ? html.replace(/^(\s*<(?!script|style|!--)[a-zA-Z][\w-]*)/, `$1 data-eid="${safe}"`) : html;
 }
 
 /** The stylesheet of the block types a page used (each type once), readable – the caller minifies. */
@@ -410,5 +456,13 @@ export function blockCss(app: App, used: Set<string>): string {
   for (const t of used) css += reg.get(t)?.css ?? '';
   return css;
 }
+
+/** wa.me link from a phone number (digits only, country code first) and an optional first message. */
+export function waHref(phone: unknown, message: unknown): string {
+  const digits = String(phone ?? '').replace(/\D/g, '').replace(/^00/, '');
+  if (digits.length < 8 || digits.length > 15) return '';
+  return `https://wa.me/${digits}${message ? `?text=${encodeURIComponent(String(message).slice(0, 500))}` : ''}`;
+}
+const WA_SVG = '<svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3Zm0 23.6c-2 0-4-.6-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.6 10.6 0 1 1 16 26.6Zm5.8-7.9c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2l-1 1.2c-.2.2-.4.2-.7.1a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.7.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.4-1.2 1.2-1.2 2.8s1.2 3.2 1.4 3.4c.2.2 2.4 3.6 5.7 5 2.1.9 2.9 1 4 .8.6-.1 1.9-.8 2.2-1.6.3-.8.3-1.4.2-1.6l-.6-.3Z"/></svg>';
 
 export const BG_URL = (u: unknown) => `url('${cssUrl(u)}')`;

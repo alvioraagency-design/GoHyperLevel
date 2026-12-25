@@ -157,7 +157,7 @@ ${showProgress ? `<div class="pf-progress" role="progressbar" aria-label="${pt(l
 ${welcome ? `<section class="pf-welcome"><h1>${escapeHtml(welcome.title)}</h1>${welcome.text ? `<p>${escapeHtml(welcome.text)}</p>` : ''}<button type="button" class="pf-start">${escapeHtml(welcome.button || pt(lang, 'form_start'))}</button></section>` : ''}
 <form id="${fid}" class="pghl-form" novalidate>
   <div class="pf-stack">${screens.map((sc, i) => `<section class="pghl-step" data-step="${i}" data-state="${i ? 'after' : 'active'}">${sc.fields.map((f) => question(f, rt, tf)).join('\n')}</section>`).join('\n')}</div>
-  <input type="text" name="_hp" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+  <input type="text" name="_hp" tabindex="-1" autocomplete="off" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap" aria-hidden="true">
   ${rt.captcha?.site_key ? '<div class="pf-captcha" hidden></div>' : ''}
   <div class="pf-nav">${multi ? `<button type="button" class="pf-back" hidden>${pt(lang, 'form_back')}</button>` : ''}<button type="button" class="pf-next">${escapeHtml(next)}</button>${tf ? `<span class="pf-hintkey">${pt(lang, 'form_enter')} <kbd>Enter ↵</kbd></span>` : ''}</div>
   <div class="error" data-err role="alert"></div>

@@ -66,7 +66,7 @@ export const ticketEventsPublicModule: Module = {
           const opts = Array.from({ length: t.max_pick + 1 }, (_, i) => `<option value="${i}"${Number(values[`qty_${t.id}`] ?? 0) === i ? ' selected' : ''}>${i}</option>`).join('');
           return `<tr><td><strong>${escapeHtml(t.name)}</strong>${t.description ? `<br><span class="muted" style="font-size:14px">${escapeHtml(t.description)}</span>` : ''}${note ? `<br><span class="muted" style="font-size:13px">${escapeHtml(note)}</span>` : ''}</td>
 <td style="white-space:nowrap">${escapeHtml(money(t.price_cents, ev.currency))}</td>
-<td style="width:90px">${t.max_pick > 0 ? `<label for="q_${escapeHtml(t.id)}" style="position:absolute;left:-9999px">Anzahl ${escapeHtml(t.name)}</label><select id="q_${escapeHtml(t.id)}" name="qty_${escapeHtml(t.id)}">${opts}</select>` : '–'}</td></tr>`;
+<td style="width:90px">${t.max_pick > 0 ? `<label for="q_${escapeHtml(t.id)}" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">Anzahl ${escapeHtml(t.name)}</label><select id="q_${escapeHtml(t.id)}" name="qty_${escapeHtml(t.id)}">${opts}</select>` : '–'}</td></tr>`;
         })
         .join('');
       const body = `<div class="wrap" style="max-width:640px"><div class="card">

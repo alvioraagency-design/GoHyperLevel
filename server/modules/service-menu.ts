@@ -323,7 +323,7 @@ export const serviceMenuModule: Module = {
         else q+=lab+'<input id="q_'+h(x.id)+'" data-q="'+h(x.id)+'"'+req+'>';
         if(x.help)q+='<p class="muted" style="margin:2px 0 8px;font-size:13px">'+h(x.help)+'</p>';q+='</div>'});
       el.innerHTML='<h2>'+h(S.svc.name)+'</h2><p>'+h(S.label)+'</p><form id="f"><label for="fn">Vorname *</label><input id="fn" name="first_name" required autocomplete="given-name"><label for="ln">Nachname</label><input id="ln" name="last_name" autocomplete="family-name"><label for="em">E-Mail *</label><input id="em" name="email" type="email" required autocomplete="email"><label for="ph">Telefon</label><input id="ph" name="phone" type="tel" autocomplete="tel"><label for="no">Anmerkung</label><textarea id="no" name="notes"></textarea>'+q+
-        '<input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true"><label class="check" style="margin-top:12px"><input type="checkbox" name="consent" required> '+h(S.svc.consent_text)+'</label>'+(S.svc.policy_text?'<p class="muted" style="font-size:13px">'+h(S.svc.policy_text)+'</p>':'')+
+        '<input name="website" tabindex="-1" autocomplete="off" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap" aria-hidden="true"><label class="check" style="margin-top:12px"><input type="checkbox" name="consent" required> '+h(S.svc.consent_text)+'</label>'+(S.svc.policy_text?'<p class="muted" style="font-size:13px">'+h(S.svc.policy_text)+'</p>':'')+
         '<p><button type="submit">'+(S.svc.price_cents?'Weiter zur Zahlung':'Verbindlich buchen')+'</button></p></form>'+back('slot');wire();
       var f=document.getElementById('f');
       function answersOf(){var ans={};

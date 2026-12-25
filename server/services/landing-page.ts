@@ -455,7 +455,7 @@ ${PLAN_COMPARE_CSS}
 .wlf-chk input{width:22px;height:22px;flex:none;margin:2px 0 0;accent-color:var(--ink)}
 .wlf-chk a{color:var(--ink);font-weight:600}
 .wlf-btn{width:100%}
-.wlf-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.wlf-hp{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 .wlf-note{font-size:13px;color:var(--muted);margin:12px 0 0}
 .wlf-ok{background:#e3f3ea;color:#0f4d2c;border-radius:18px;padding:22px;font-weight:600;font-size:18px}
 .wlf-err{background:#fdecea;color:#7a1f12;border-radius:12px;padding:12px 14px;margin:0 0 16px;font-weight:500}

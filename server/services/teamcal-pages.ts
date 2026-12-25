@@ -46,7 +46,7 @@ const CSS = `
 .tc .live { min-height: 24px; }
 .tc .status { display: inline-block; padding: 4px 12px; border-radius: 999px; font-weight: 700; font-size: 14px; }
 .tc .status.ok { background: #dcfce7; color: #166534; } .tc .status.off { background: #fee2e2; color: #991b1b; }
-.tc .sr { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.tc .sr { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 .tc .linkbox { background: #f3f4f6; border-radius: 12px; padding: 12px 14px; word-break: break-all; margin: 10px 0; }
 @media (max-width: 560px) { .tc .slots { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); } .tc .nav > * { flex: 1 1 100%; text-align: center; } }
 </style>`;
@@ -146,7 +146,7 @@ export function bookingPage(app: App, cal: CalendarRow, cfg: TeamCalConfig, o: {
       <div id="questions"></div>
       ${guestsAllowed(cfg) ? `<label for="f-guests">Gäste (optional)</label><textarea id="f-guests" name="guests" rows="2" inputmode="email" placeholder="E-Mail-Adressen, eine pro Zeile"></textarea><p class="help">Bis zu ${guestsAllowed(cfg)} ${guestsAllowed(cfg) === 1 ? 'Person bekommt' : 'Personen bekommen'} eine Einladung mit dem Termin.</p>` : ''}
       ${s.ask_notes !== false ? `<label for="f-notes">${cfg.questions.length ? 'Weitere Anmerkungen (optional)' : 'Worum geht es?'}</label><textarea id="f-notes" name="notes"></textarea>` : ''}
-      <div style="position:absolute;left:-9999px" aria-hidden="true"><label for="f-hp">Webseite</label><input id="f-hp" name="website" tabindex="-1" autocomplete="off"></div>
+      <div style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap" aria-hidden="true"><label for="f-hp">Webseite</label><input id="f-hp" name="website" tabindex="-1" autocomplete="off"></div>
       <label class="check" for="f-consent"><input id="f-consent" type="checkbox" required> <span>${escapeHtml(cfg.consent_text)}</span></label>
       <div class="nav"><button type="submit" id="submit">${escapeHtml(submitLabel)}</button></div>
       <div class="error" id="err" role="alert"></div>

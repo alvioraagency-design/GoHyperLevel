@@ -344,7 +344,7 @@ const FORM_CSS = `
 .f input[type=tel],.f input[type=email]{direction:ltr;text-align:right}
 .f small{color:var(--mut);font-size:13px}
 .err{background:#fdecec;color:#a4262c;border-radius:12px;padding:12px 14px;margin-bottom:16px;font-weight:700}
-.hp{position:absolute;inset-inline-start:-9999px;width:1px;height:1px;overflow:hidden}
+.hp{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 .card .btn{width:100%;font-size:17px;padding:1em}
 .alt{text-align:center;margin:16px 0 0;color:var(--ink2)}.alt a{color:var(--b);font-weight:800}
 .msgbox{text-align:center}.msgbox .ic{width:76px;height:76px;border-radius:24px;margin:0 auto 18px;display:grid;place-items:center;font-size:36px;background:color-mix(in srgb,var(--ok) 14%,#fff)}

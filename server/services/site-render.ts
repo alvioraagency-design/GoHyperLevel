@@ -48,6 +48,8 @@ export function firstImage(blocks: Block[]): string {
 export interface RenderOpts {
   ctx?: Ctx;
   preview?: boolean;
+  /** The editor's live preview: loads the script that lets a click on the page select (and a double click edit) an element. */
+  pick?: boolean;
   /** CMS item behind a dynamic page. */
   item?: Record<string, any>;
   /** Canonical address when it is not `pageUrl` (dynamic pages, the list page of a collection). */
@@ -114,7 +116,7 @@ function menuHtml(env: BlockEnv, items: MenuItem[] | undefined, here: string, de
 }
 
 export const CHROME_CSS = `
-.skip{position:absolute;left:-9999px;top:8px;z-index:100;background:var(--c-brand);color:var(--c-on-brand);padding:.7em 1.1em;border-radius:var(--r-sm)}.skip:focus{left:8px}
+.skip{position:absolute;inset-inline-start:8px;top:8px;transform:translateY(-300%);z-index:100;background:var(--c-brand);color:var(--c-on-brand);padding:.7em 1.1em;border-radius:var(--r-sm)}.skip:focus{transform:none}
 .gh{background:var(--c-bg);border-bottom:1px solid var(--line);position:relative;z-index:20}.gh.sticky{position:sticky;top:0}
 .ghi{max-width:1200px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:18px}
 .gh .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.15em;color:var(--text);text-decoration:none;min-height:44px}.gh .brand img{height:34px;width:auto}
@@ -249,7 +251,7 @@ export function renderPage(app: App, funnel: any, page: any, isFirst = false, o:
   const chat = s.chat_widget ? `<script src="/chat/${encodeURIComponent(funnel.location_id)}/widget.js" async></script>` : '';
   // Without the new footer the older one-line footer text stays as it was.
   const legacyFooter = !showFooter && s.footer_text ? `<footer style="text-align:center;padding:30px;color:var(--muted);font-size:13px">${miniMarkdown(s.footer_text)}</footer>` : '';
-  const body = `${chat}${showHeader ? header(env, here) : ''}<main id="main">${main}</main>${showFooter ? footer(env, here) : legacyFooter}`;
+  const body = `${chat}${showHeader ? header(env, here) : ''}<main id="main">${main}</main>${showFooter ? footer(env, here) : legacyFooter}${o.pick ? '<script src="/site-pick.js"></script>' : ''}`;
   const doc = publicPage({ title: seo.title || page.name, description: seo.description || s.description, body, head, color: env.tokens.colors.brand });
   // The editor's preview cannot run the page's script (the app's policy covers its frames): it shows the page the way scripts leave it – menu folded on phones.
   // The shared page shell's own rules (forms, buttons) are minified like the rest.

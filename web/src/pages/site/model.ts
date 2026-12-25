@@ -224,7 +224,7 @@ export const SECTION_PRESETS: { key: string; label: string; spans: number[] }[] 
 export function labelOf(n: Block): string {
   const t = tr('sites');
   const k = kindOf(n);
-  if (k === 'section') return n.name || t('Abschnitt');
+  if (k === 'section') return n.name || sectionTitle(n) || t('Abschnitt');
   if (k === 'row') return t.plural((n.cols ?? []).length, { one: 'Zeile · {n} Spalte', other: 'Zeile · {n} Spalten' });
   if (k === 'col') return t('Spalte · {span}/12', { span: n.span ?? '' });
   return String(n.heading || n.text || n.title || n.quote || n.button_text || n.name || '').replace(/\s+/g, ' ').slice(0, 40);
@@ -244,4 +244,59 @@ export function toLayout(tree: Block[]): Block[] {
     else out.push({ ...newSection([12]), pad_y: 0, pad_x: 0, width: 'full', rows: [{ ...newRow([12]), gap: 0, cols: [newCol(12, [n])] }] });
   }
   return out;
+}
+
+/** Plain text as the page shows it (markdown marks removed, spaces collapsed): how a text edited on the page is found again. */
+const plainOf = (s: string) =>
+  s
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/\*\*|~~|\*/g, '')
+    .replace(/^\s*[-•] /gm, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+const SKIP_KEYS = new Set(['id', 'type', 'url', 'url2', 'button_url', 'button2_url', 'src', 'image', 'href', 'anchor', 'form_id', 'calendar_slug', 'html', 'phone']);
+
+/** One text changed on the preview page (old → new): the node with that text replaced, or undefined when it can't be found safely. */
+export function replaceText(node: Block, old: string, next: string): Block | undefined {
+  const want = plainOf(old);
+  if (!want) return undefined;
+  // A paragraph of a longer text: replace just that paragraph; a paragraph that is bold as a whole stays bold.
+  const swap = (v: string): string | undefined => {
+    if (plainOf(v) === want) return /[*~[\]]/.test(v.replace(/^\*\*([^*]+)\*\*$/, '$1')) ? undefined : /^\*\*[^*]+\*\*$/.test(v.trim()) ? `**${next}**` : next;
+    const parts = v.split(/\n{2,}/);
+    const i = parts.findIndex((x) => plainOf(x) === want);
+    if (i < 0) return undefined;
+    const p = parts[i].trim();
+    const keep = /^\*\*[^*]+\*\*$/.test(p);
+    if (!keep && /[*~[\]]/.test(p)) return undefined;
+    parts[i] = keep ? `**${next}**` : next;
+    return parts.join('\n\n');
+  };
+  for (const [k, v] of Object.entries(node)) {
+    if (SKIP_KEYS.has(k) || typeof v !== 'string') continue;
+    const r = swap(v);
+    if (r !== undefined) return { ...node, [k]: r };
+  }
+  if (Array.isArray(node.items))
+    for (let i = 0; i < node.items.length; i++) {
+      const it = node.items[i];
+      if (!it || typeof it !== 'object') continue;
+      for (const [k, v] of Object.entries(it)) {
+        if (SKIP_KEYS.has(k) || typeof v !== 'string') continue;
+        const r = swap(v);
+        if (r !== undefined) return { ...node, items: node.items.map((x: Block, j: number) => (j === i ? { ...x, [k]: r } : x)) };
+      }
+    }
+  return undefined;
+}
+
+/** The first heading (or text) inside a section: names a section in the tree when it has no name of its own. */
+export function sectionTitle(n: Block): string {
+  let out = '';
+  walk(n.rows ?? [], (b) => {
+    if (out || kindOf(b) !== 'block') return;
+    const v = b.type === 'heading' || b.type === 'hero' ? b.text || b.heading : '';
+    if (v) out = String(v);
+  }, { kind: 'section', id: n.id });
+  return out.replace(/[*~]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
 }

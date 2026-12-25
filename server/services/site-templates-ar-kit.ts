@@ -14,21 +14,15 @@ export const px = (id: number, w = 1800) => `https://images.pexels.com/photos/${
 export const WA = '966500000000';
 export const waLink = (text: string) => `https://wa.me/${WA}?text=${encodeURIComponent(text)}`;
 
-const ENT: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ENT[c] ?? c);
 
-/** "Step 2 of 3" with the step names – shows visitors where they are in the funnel (an HTML block, styled by the template CSS). */
+/** "Step 2 of 3" with the step names – shows visitors where they are in the funnel (the editable step-bar block). */
 export function stepBar(current: number, labels: string[]): B {
-  const items = labels
-    .map((l, i) => `<li class="${i + 1 < current ? 'done' : i + 1 === current ? 'now' : ''}"><b>${i + 1 < current ? '✓' : i + 1}</b><span>${esc(l)}</span></li>`)
-    .join('');
-  return { type: 'html', html: `<nav class="fx-steps" aria-label="خطوات الحجز"><ol>${items}</ol></nav>` };
+  return { type: 'progress', current, title: 'خطوات الحجز', items: labels.map((label) => ({ label })) };
 }
 
-/** Floating WhatsApp button (bottom corner, every step of the funnel). */
+/** Floating WhatsApp button (bottom corner, every step of the funnel): number, first message and label are fields in the editor. */
 export function whatsappFloat(text: string): B {
-  const svg = '<svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3Zm0 23.6c-2 0-4-.6-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.6 10.6 0 1 1 16 26.6Zm5.8-7.9c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2l-1 1.2c-.2.2-.4.2-.7.1a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.7.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.4-1.2 1.2-1.2 2.8s1.2 3.2 1.4 3.4c.2.2 2.4 3.6 5.7 5 2.1.9 2.9 1 4 .8.6-.1 1.9-.8 2.2-1.6.3-.8.3-1.4.2-1.6l-.6-.3Z"/></svg>';
-  return { type: 'html', html: `<a class="fx-wa" href="${esc(waLink(text))}" target="_blank" rel="noopener" aria-label="كلمنا واتساب">${svg}<span>واتساب</span></a>` };
+  return { type: 'whatsapp', phone: WA, message: text, label: 'واتساب' };
 }
 
 export interface ArHero {

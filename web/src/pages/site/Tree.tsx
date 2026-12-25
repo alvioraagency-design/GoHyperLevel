@@ -1,7 +1,7 @@
 import { createContext, Fragment, useContext, useState } from 'react';
 import { Icon } from '../../icons';
 import { BLOCKS } from './blocks';
-import { canDrop, childrenOf, contains, kindOf, labelOf, type Block, type Container, type Kind } from './model';
+import { canDrop, childrenOf, contains, kindOf, labelOf, sectionTitle, type Block, type Container, type Kind } from './model';
 import { useT } from '../../i18n';
 
 /** What is being dragged: a node of the tree, or something from the palette. */
@@ -89,7 +89,7 @@ function NodeView({ n, i, count }: { n: Block; c: Container; i: number; count: n
   const hidden = n.hide && Object.keys(n.hide).length ? Object.keys(n.hide).map((k) => t(DEVICE[k as keyof typeof DEVICE])).join(', ') : '';
   const onlyCol = kind === 'col' && count <= 1;
   const title = kind === 'block' ? (spec ? t(spec.label) : n.type) : kind === 'section' ? t('Abschnitt') : kind === 'row' ? t('Zeile') : t('Spalte');
-  const detail = kind === 'block' ? labelOf(n) : kind === 'section' ? n.name || '' : kind === 'row' ? t('{n} Sp.', { n: (n.cols ?? []).length }) : `${n.span ?? ''}/12`;
+  const detail = kind === 'block' ? labelOf(n) : kind === 'section' ? n.name || sectionTitle(n) : kind === 'row' ? t('{n} Sp.', { n: (n.cols ?? []).length }) : `${n.span ?? ''}/12`;
   return (
     <div className={`tn k-${kind}`} role="treeitem" aria-selected={sel} aria-expanded={inner ? open : undefined}>
       <div

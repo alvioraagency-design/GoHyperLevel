@@ -23,6 +23,7 @@ import {
   newSection,
   nudge,
   remove,
+  replaceText,
   resizeCols,
   SECTION_PRESETS,
   toLayout,
@@ -182,6 +183,44 @@ export function SiteEditor({ page, funnel, onSaved, endpoints, extra, component,
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
   });
+
+  // Clicks and in-place text edits on the preview page (web/public/site-pick.js); the editor answers with the selection.
+  const frame = useRef<HTMLIFrameElement>(null);
+  const inspectorRef = useRef<HTMLDivElement>(null);
+  const fromPage = useRef(false);
+  useEffect(() => {
+    const on = (e: MessageEvent) => {
+      if (!frame.current || e.source !== frame.current.contentWindow) return;
+      const d = e.data;
+      if (!d || typeof d !== 'object' || typeof d.pghl !== 'string') return;
+      if (d.pghl === 'ready') {
+        frame.current.contentWindow?.postMessage({ pghl: 'sel', id: selId ?? null }, '*');
+        return;
+      }
+      if (typeof d.id !== 'string') return;
+      const hit = find(blocks, d.id);
+      if (!hit) return;
+      if (d.pghl === 'pick') {
+        fromPage.current = true;
+        setSelId(d.id);
+      } else if (d.pghl === 'noedit') {
+        fromPage.current = true;
+        setSelId(d.id);
+        toast(t('Diesen Teil änderst du in den Feldern links.'));
+      } else if (d.pghl === 'text' && typeof d.old === 'string' && typeof d.text === 'string') {
+        const next = replaceText(hit.node, d.old, d.text.slice(0, 5000));
+        if (next) commit(update(blocks, d.id, next), { sel: d.id });
+        else toast(t('Diesen Text änderst du in den Feldern links (er hat Formatierung).'));
+      }
+    };
+    window.addEventListener('message', on);
+    return () => window.removeEventListener('message', on);
+  }, [blocks, selId, commit, t]);
+  useEffect(() => {
+    frame.current?.contentWindow?.postMessage({ pghl: 'sel', id: selId ?? null, scroll: !fromPage.current }, '*');
+    if (fromPage.current && selId) requestAnimationFrame(() => inspectorRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+    fromPage.current = false;
+  }, [selId]);
 
   const sel = selId ? find(blocks, selId) : undefined;
   const selRow = sel && kindOf(sel.node) === 'col' && sel.parent.kind === 'row' ? find(blocks, sel.parent.id)?.node : undefined;
@@ -435,6 +474,7 @@ export function SiteEditor({ page, funnel, onSaved, endpoints, extra, component,
             )}
           </div>
 
+          <div ref={inspectorRef} style={{ scrollMarginTop: 70 }} />
           {selNode && (
             <Inspector
               key={selNode.id}
@@ -482,7 +522,7 @@ export function SiteEditor({ page, funnel, onSaved, endpoints, extra, component,
         <div className="se-right">
           <div className="se-pvbar" data-tour="site-device">
             <span className="muted small grow">
-              {t('Live-Vorschau')} · {funnel.name} / {page.name}
+              {t('Live-Vorschau')} · {funnel.name} / {page.name} · {t('Klick wählt aus, Doppelklick ändert den Text')}
             </span>
             {([['desktop', t('Desktop'), 'monitor'], ['tablet', t('Tablet'), 'columns2'], ['phone', t('Handy'), 'mobile']] as const).map(([k, l, ic]) => (
               <button key={k} className={`btn small ${device === k ? '' : 'secondary'}`} onClick={() => setDevice(k)} aria-pressed={device === k}>
@@ -491,7 +531,7 @@ export function SiteEditor({ page, funnel, onSaved, endpoints, extra, component,
             ))}
           </div>
           <div className="se-frame-wrap">
-            <iframe className={`preview-frame se-frame ${device}`} style={{ width: DEVICE_WIDTH[device] }} data-tour="page-preview" srcDoc={html} title={t('Vorschau')} sandbox="allow-scripts allow-forms" />
+            <iframe ref={frame} className={`preview-frame se-frame ${device}`} style={{ width: DEVICE_WIDTH[device] }} data-tour="page-preview" srcDoc={html} title={t('Vorschau')} sandbox="allow-scripts allow-forms" />
           </div>
         </div>
 

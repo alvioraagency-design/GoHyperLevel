@@ -84,7 +84,7 @@ const SIGNUP_CSS = `<style>
 .saas .side { color: var(--muted); font-size: 14px; }
 .saas .side h3 { color: var(--text); font-size: 16px; margin: 0 0 8px; }
 .saas .side ul { padding-left: 18px; margin: 0; }
-.saas .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.saas .hp { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 .saas button[type=submit] { width: 100%; margin-top: 18px; font-size: 16px; padding: 14px 20px; }
 .saas .small { font-size: 12px; }
 .saas .error { background: #fef2f2; color: #991b1b; border-radius: 10px; padding: 12px 14px; margin: 0 0 16px; }

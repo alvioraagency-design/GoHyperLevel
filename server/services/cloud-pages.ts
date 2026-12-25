@@ -139,7 +139,7 @@ input.in:focus{outline:3px solid var(--brand);outline-offset:0;border-color:tran
 .chk input{width:22px;height:22px;margin-top:2px;flex:none;accent-color:var(--brand)}
 .alert{background:var(--errbg);color:var(--err);border-radius:12px;padding:13px 16px;margin:16px 0}
 .okbox{background:var(--okbg);color:var(--ok);border-radius:12px;padding:13px 16px;margin:16px 0}
-.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.hp{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 .or{display:flex;align-items:center;gap:12px;color:var(--muted);margin:18px 0;font-size:14px}
 .or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
 .side h3{margin:0 0 10px}

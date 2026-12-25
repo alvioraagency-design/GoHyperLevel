@@ -1,5 +1,5 @@
 import { col, h, p, row, section, type B, type SiteTemplate, type TemplatePage } from './site-templates-kit.js';
-import { arCss, arHero, cardsGrid, checkCard, faqAr, finalCta, howItWorks, photoSplit, privacyAr, promiseStrip, reviewSlots, stepBar, stepHero, waLink, whatsappFloat } from './site-templates-ar-kit.js';
+import { arCss, arHero, cardsGrid, checkCard, faqAr, finalCta, howItWorks, photoSplit, privacyAr, promiseStrip, reviewSlots, stepBar, stepHero, WA, waLink, whatsappFloat } from './site-templates-ar-kit.js';
 
 /**
  * Builder for the Arabic funnel templates: a template is written as its copy (headline, sections, steps, forms, follow-up
@@ -323,10 +323,9 @@ function workflowsOf(f: Flows): NonNullable<SiteTemplate['workflows']> {
 
 // --- conversion sections (v2) ---------------------------------------------------------------------------------------------------
 
-const htmlEsc = (x: string) => x.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch] ?? ch);
 
 /** A thin bar above the page with the one real limit (places this week, end of a season). */
-const urgencyBar = (text: string): B => ({ type: 'html', html: `<div class="fx-bar" role="note"><span class="fx-dot" aria-hidden="true"></span>${htmlEsc(text)}</div>` });
+const urgencyBar = (text: string): B => ({ type: 'notice', text });
 
 /** Facts under the hero as large numbers. */
 const trustBar = (items: [string, string][]): B =>
@@ -358,17 +357,14 @@ const offerSection = (o: NonNullable<ArSpec['landing']['offer']>, formTo: string
 
 /** Risk reversal: a seal and two lines. */
 const guaranteeSection = ([t, x]: [string, string]): B =>
-  section(row([col(12, [{ type: 'html', html: '<div class="fx-seal" aria-hidden="true">✓</div>' }, h(t, 2, { align: 'center' }), p(x, { align: 'center', fs: { desktop: 106 } })])]), { anchor: 'guarantee', pad_y: 60, width: 'narrow', bg: 'token:bg' });
+  section(row([col(12, [h(t, 2, { align: 'center' }), p(x, { align: 'center', fs: { desktop: 106 } })])]), { anchor: 'guarantee', pad_y: 60, width: 'narrow', bg: 'token:bg' });
 
 /** The person behind the service, with credentials. */
 const expertSection = (o: NonNullable<ArSpec['landing']['expert']>, formTo: string): B =>
   photoSplit({ title: o.title, text: `**${o.name}**  ·  ${o.role}\n\n${o.text}`, points: o.creds, img: o.img, button: ['احجز مع الفريق', formTo], anchor: 'expert', bg: 'token:bg' });
 
 /** On phones: a bar fixed at the bottom with the main action and WhatsApp. */
-const stickyBar = (label: string, to: string, waText: string): B => ({
-  type: 'html',
-  html: `<div class="fx-sticky"><a class="fx-sticky-go" href="${htmlEsc(to)}">${htmlEsc(label)}</a><a class="fx-sticky-wa" href="${htmlEsc(waLink(waText))}" target="_blank" rel="noopener" aria-label="كلمنا واتساب">واتساب</a></div>`,
-});
+const stickyBar = (label: string, to: string, waText: string): B => ({ type: 'mobile_bar', button_text: label, button_url: to, phone: WA, message: waText, wa_label: 'واتساب' });
 
 /** The extra look of the v2 sections. */
 const v2Css = (c: Palette): string =>
@@ -380,7 +376,7 @@ const v2Css = (c: Palette): string =>
     `#pains .row:last-child strong{color:${c.brand};font-size:1.1em}`,
     `#offer{background:linear-gradient(160deg,${c.soft},var(--c-surface,#fff))}#offer h2{font-weight:900}#offer .col:last-child{border:2px solid ${c.accent}}#offer .col:last-child h2{font-size:clamp(2.2rem,5vw,3.2rem);color:${c.brand};margin:.1em 0}`,
     `#offer del{opacity:.7}#offer .col:first-child strong{color:${c.brand}}#offer .btn{width:100%;justify-content:center;background:${c.accent};color:#fff}`,
-    `.fx-seal{width:84px;height:84px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;font-size:2.4em;font-weight:900;color:#fff;background:${c.accent};box-shadow:0 0 0 8px ${c.soft}}`,
+    `#guarantee h2::before{content:"✓";width:84px;height:84px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;font-size:2.4em;font-weight:900;color:#fff;background:${c.accent};box-shadow:0 0 0 8px ${c.soft}}`,
     `#guarantee{border-block:1px dashed var(--line)}`,
     `#expert img{border-radius:24px}#expert strong{color:${c.brand}}`,
     `.blk-testimonial blockquote::before{content:"★★★★★";display:block;color:#f5a623;letter-spacing:2px;margin-bottom:.4em}`,
@@ -484,8 +480,8 @@ export function boostTemplate(t: SiteTemplate, b: Boost, colors: { brand: string
   if (b.urgency) blocks.unshift(urgencyBar(b.urgency));
   const fin = blocks.find((x) => x.anchor === 'final');
   const label = fin?.rows?.[0]?.cols?.[0]?.blocks?.find((x: B) => x.type === 'button')?.text ?? 'احجز الآن';
-  const waText = String(blocks.find((x) => x.type === 'html' && /fx-wa/.test(x.html ?? ''))?.html ?? '').match(/text=([^"&]+)/)?.[1];
-  blocks.push(stickyBar(label, formTo, waText ? decodeURIComponent(waText) : 'السلام عليكم'));
+  const waText = blocks.find((x) => x.type === 'whatsapp')?.message;
+  blocks.push(stickyBar(label, formTo, waText ? String(waText) : 'السلام عليكم'));
   const pages = [{ ...first, blocks }, ...rest.map((pg) => (b.then?.[pg.slug] ? { ...pg, blocks: [...pg.blocks.slice(0, -1), howItWorks('الخطوات الجاية', b.then[pg.slug]), ...pg.blocks.slice(-1)] } : pg))];
   return { ...t, pages, css: (t.css ?? '') + v2Css(c) };
 }

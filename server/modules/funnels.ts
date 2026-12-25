@@ -195,7 +195,7 @@ export const funnelsModule: Module = {
       const f = getFunnel(ctx.locationId, p.funnel_id)!;
       const draft = ctx.body.settings && typeof ctx.body.settings === 'object' ? { ...f, settings: { ...f.settings, ...cleanSiteSettings(ctx.body.settings, f.settings) } } : f;
       const layout = ctx.body.layout && typeof ctx.body.layout === 'object' ? cleanPageLayout(ctx.body.layout, p.layout) : p.layout;
-      return html(renderPage(app, draft, { ...p, layout, blocks: cleanBlocks(ctx.body.blocks ?? p.blocks) }, false, { preview: true }));
+      return html(renderPage(app, draft, { ...p, layout, blocks: cleanBlocks(ctx.body.blocks ?? p.blocks) }, false, { preview: true, pick: true }));
     });
 
     /** The site's own "Seite nicht gefunden": the page chosen under Einstellungen (or one with the path "404"), else a plain themed notice. */

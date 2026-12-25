@@ -27,6 +27,8 @@ export type PublicKey =
   | 'msg_ts_wait'
   | 'msg_ts_fail'
   | 'cal_title'
+  | 'progress_label'
+  | 'wa_missing'
   | 'cal_preview'
   | 'end_missing';
 
@@ -55,6 +57,8 @@ const DE: Dict = {
   msg_ts_wait: 'Bitte kurz die Sicherheitsprüfung abwarten.',
   msg_ts_fail: 'Die Sicherheitsprüfung konnte nicht geladen werden. Bitte die Seite neu laden.',
   cal_title: 'Terminbuchung',
+  progress_label: 'Schritte',
+  wa_missing: 'WhatsApp-Nummer fehlt',
   cal_preview: 'Vorschau – hier erscheint der Kalender',
   end_missing: 'Enddatum fehlt',
 };
@@ -82,6 +86,8 @@ const EN: Dict = {
   msg_ts_wait: 'Please wait a moment for the security check.',
   msg_ts_fail: 'The security check could not load. Please reload the page.',
   cal_title: 'Book an appointment',
+  progress_label: 'Steps',
+  wa_missing: 'WhatsApp number missing',
   cal_preview: 'Preview – the calendar appears here',
   end_missing: 'End date missing',
 };
@@ -109,6 +115,8 @@ const AR: Dict = {
   msg_ts_wait: 'لحظة واحدة لحد ما يخلص فحص الأمان.',
   msg_ts_fail: 'فحص الأمان ماحملش. من فضلك اعمل تحديث للصفحة.',
   cal_title: 'حجز موعد',
+  progress_label: 'الخطوات',
+  wa_missing: 'اكتب رقم الواتساب',
   cal_preview: 'معاينة – هنا هيظهر الكالندر',
   end_missing: 'تاريخ النهاية ناقص',
 };

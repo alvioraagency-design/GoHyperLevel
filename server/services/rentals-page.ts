@@ -49,7 +49,7 @@ export function rentalBookingPage(app: App, cal: CalendarRow, r: RentalRow, embe
     <label for="rg-em">E-Mail *</label><input id="rg-em" name="email" type="email" required autocomplete="email">
     ${cal.settings.ask_phone === false ? '' : '<label for="rg-ph">Telefon</label><input id="rg-ph" name="phone" type="tel" autocomplete="tel">'}
     ${cal.settings.ask_notes === false ? '' : '<label for="rg-no">Anmerkung</label><textarea id="rg-no" name="notes"></textarea>'}
-    <input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+    <input name="website" tabindex="-1" autocomplete="off" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap" aria-hidden="true">
     <label class="check"><input type="checkbox" name="consent" required> Ich bin einverstanden, dass meine Angaben zur Buchung gespeichert werden.</label>
     <p><button type="submit" id="rg-go">Verbindlich buchen</button></p>
   </form>

@@ -101,6 +101,11 @@ export const BLOCKS: Record<string, BlockSpec> = {
   search: { label: 'Suche', icon: 'search', group: 'Inhalte', fields: [['heading', 'text', 'Überschrift'], ['placeholder', 'text', 'Platzhalter']], init: { heading: 'Suche', placeholder: 'Wonach suchst du?' } },
   component: { label: 'Komponente', icon: 'puzzle', group: 'Inhalte', fields: [['component_id', 'component', 'Komponente']], init: {}, plain: true, hint: 'Eine Änderung an der Komponente zeigt sich auf allen Seiten, die sie benutzen.' },
 
+  notice: { label: 'Hinweisleiste', icon: 'flag', group: 'Verkaufen & Einsammeln', fields: [['text', 'text', 'Text der Leiste']], init: { text: 'Nur noch wenige Termine diese Woche' }, plain: true, hint: 'Eine schmale Leiste über der Seite – für ein echtes Limit oder Angebot.' },
+  progress: { label: 'Schritt-Leiste', icon: 'list', group: 'Verkaufen & Einsammeln', fields: [['current', 'number', 'Aktueller Schritt (1, 2, 3 …)']], items: { key: 'items', label: 'Schritt', fields: [['label', 'text', 'Name des Schritts']] }, init: { current: 1, items: [{ label: 'Anfrage' }, { label: 'Termin' }, { label: 'Bestätigung' }] }, plain: true, hint: 'Zeigt Besuchern, bei welchem Schritt des Funnels sie sind.' },
+  whatsapp: { label: 'WhatsApp-Button', icon: 'whatsapp', group: 'Verkaufen & Einsammeln', fields: [['phone', 'text', 'WhatsApp-Nummer mit Ländervorwahl (z. B. 201012345678)'], ['message', 'textarea', 'Erste Nachricht'], ['label', 'text', 'Beschriftung']], init: { phone: '', message: 'Hallo, ich habe eine Frage', label: 'WhatsApp' }, plain: true, hint: 'Schwebt unten in der Ecke, auf jedem Gerät.' },
+  mobile_bar: { label: 'Handy-Leiste unten', icon: 'mobile', group: 'Verkaufen & Einsammeln', fields: [['button_text', 'text', 'Button-Text'], ['button_url', 'link', 'Button-Link'], ['phone', 'text', 'WhatsApp-Nummer mit Ländervorwahl'], ['message', 'textarea', 'Erste WhatsApp-Nachricht'], ['wa_label', 'text', 'Beschriftung des WhatsApp-Buttons']], init: { button_text: 'Jetzt anfragen', button_url: '#', phone: '', message: '', wa_label: 'WhatsApp' }, plain: true, hint: 'Nur auf dem Handy: bleibt unten stehen, mit dem Haupt-Button und WhatsApp.' },
+
   html: { label: 'Eigener Code', icon: 'code', group: 'Erweitert', fields: [['html', 'code', 'HTML (Tracking-Pixel, Embeds…)']], init: { html: '' }, plain: true, hint: 'Wird erst nach Einwilligung geladen, wenn der Cookie-Banner an ist.' },
 };
 
@@ -108,7 +113,7 @@ export const BLOCKS: Record<string, BlockSpec> = {
 export const BLOCK_TYPES = Object.keys(BLOCKS);
 
 /** Values of the select-fields that hold numbers (the server wants numbers there). */
-const NUMERIC = new Set(['level', 'heading_level', 'columns']);
+const NUMERIC = new Set(['level', 'heading_level', 'columns', 'current']);
 export const coerce = (key: string, v: string): string | number => (NUMERIC.has(key) && v !== '' && Number.isFinite(Number(v)) ? Number(v) : v);
 
 /** The keys that carry picture dimensions next to an image field (`image` → image_w, … ; `src` → w, …). */

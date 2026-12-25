@@ -780,7 +780,7 @@ ${a.status === 'pending' ? '<div class="panel"><strong>Deine Anmeldung wird gepr
 <form method="post" action="${base(p)}/join">
 <label for="name">Name</label><input id="name" name="name" required autocomplete="name" value="${escapeHtml(opts.values?.name ?? '')}">
 <label for="email">E-Mail-Adresse</label><input id="email" name="email" type="email" required autocomplete="email" value="${escapeHtml(opts.values?.email ?? '')}">
-<input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+<input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap" aria-hidden="true">
 ${p.terms ? `<p class="muted small" style="white-space:pre-wrap">${escapeHtml(p.terms)}</p>` : ''}
 <label class="check"><input type="checkbox" name="accept" value="1" required> Ich akzeptiere die Bedingungen des Partnerprogramms und die Verarbeitung meiner Daten zur Abrechnung.</label>
 ${opts.error ? `<p class="err">${escapeHtml(opts.error)}</p>` : ''}<p><button class="btn wide">Anmelden</button></p></form>

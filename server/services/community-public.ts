@@ -81,7 +81,7 @@ textarea.t{min-height:90px;resize:vertical}
 .err{background:rgba(220,38,38,.1);color:#dc2626;padding:12px 16px;border-radius:12px;margin:0 0 18px;font-weight:600}
 .ok{background:rgba(5,150,105,.12);color:var(--ok);padding:12px 16px;border-radius:12px;font-weight:600}
 .center{text-align:center;max-width:560px;margin:40px auto}
-.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.hp{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden;text-decoration:none;color:inherit;display:flex;flex-direction:column;transition:transform .15s,box-shadow .15s}
 .card:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(15,23,42,.1)}

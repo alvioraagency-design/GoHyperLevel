@@ -92,7 +92,7 @@ export function registrationPage(app: App, w: Webinar, opts: { embed: boolean; a
     ${reg.ask_phone ? `<label for="ph">Telefon${reg.phone_required ? ' *' : ''}</label><input id="ph" name="phone" type="tel" autocomplete="tel"${reg.phone_required ? ' required' : ''}>` : ''}
     ${anySms && reg.ask_phone ? `<label class="check" id="smsrow" hidden><input type="checkbox" name="sms_consent" id="sms"> ${esc(reg.sms_consent_text)}</label>` : ''}
     <label class="check" style="margin-top:14px"><input type="checkbox" name="consent" id="co" required> <span>${esc(reg.consent_text)}</span></label>
-    <input type="text" name="_hp" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+    <input type="text" name="_hp" tabindex="-1" autocomplete="off" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap" aria-hidden="true">
     <div style="margin-top:16px"><button type="submit" id="go">${esc(reg.button_text)}</button></div>
     <div class="error" id="er" role="alert"></div>
   </form>
