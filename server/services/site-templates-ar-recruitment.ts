@@ -1,5 +1,6 @@
-import { buildArFunnel, consentAr, emailF, fld, nameF, phoneF, radio, sel } from './site-templates-ar-build.js';
+import { buildArFunnel, withBoost, consentAr, emailF, fld, nameF, phoneF, radio, sel } from './site-templates-ar-build.js';
 import { px } from './site-templates-ar-kit.js';
+import { RECRUITMENT_BOOSTS } from './site-templates-ar-boost-recruitment.js';
 import type { SiteTemplate } from './site-templates-kit.js';
 
 /** Arabic recruitment funnels (Saudi wording): monthly domestic help, sponsorship transfer, private drivers, manpower for companies. */
@@ -8,7 +9,7 @@ const NATIONALITIES = ['الفلبين', 'إندونيسيا', 'كينيا', 'أ
 const CITIES = ['الرياض', 'جدة', 'مكة المكرمة', 'المدينة المنورة', 'الدمام والخبر', 'مدينة أخرى'];
 
 // -------------------------------------------------------------------------------------------------- monthly domestic help
-const rental = buildArFunnel({
+const rental = buildArFunnel(withBoost({
   id: 'ar-labor-rental',
   name: 'فانل تأجير عاملات منزليات: اختر الباقة ← بيانات البيت ← تأكيد الطلب',
   category: CAT,
@@ -73,10 +74,10 @@ const rental = buildArFunnel({
     qualify: { form: 'home', tag: 'بيانات-بيت', field: 'start', hot: ['خلال أسبوع'], notify: ['🔥 تأجير مستعجل: {{contact.name}}', '{{contact.city}} – {{contact.custom.district}} – {{contact.custom.house}} – العائلة: {{contact.custom.family_size}} – المطلوب: {{contact.custom.duties}}'], task: 'أرسل 3 سير ذاتية لـ {{contact.name}} اليوم' },
     replied: 'المتابعة الأوتوماتيك وقفت. أرسل له السير وحط تاج "عقد-تأجير" بعد التعاقد.',
   },
-});
+}, RECRUITMENT_BOOSTS['ar-labor-rental']));
 
 // ------------------------------------------------------------------------------------------------------ sponsorship transfer
-const transfer = buildArFunnel({
+const transfer = buildArFunnel(withBoost({
   id: 'ar-sponsorship-transfer',
   name: 'فانل نقل كفالة: العامل المطلوب ← التفاصيل والمدينة ← المستندات والخطوات',
   category: CAT,
@@ -141,10 +142,10 @@ const transfer = buildArFunnel({
     qualify: { form: 'details', tag: 'تفاصيل-نقل', field: 'urgency', hot: ['خلال أسبوع'], notify: ['🔥 نقل كفالة مستعجل: {{contact.name}}', '{{contact.city}} – عنده عامل محدد: {{contact.custom.has_worker}}'], task: 'كلّم {{contact.name}} اليوم وأرسل له المتاحين' },
     replied: 'المتابعة الأوتوماتيك وقفت. كمّل معه وحط تاج "عقد-نقل" بعد الاتفاق.',
   },
-});
+}, RECRUITMENT_BOOSTS['ar-sponsorship-transfer']));
 
 // -------------------------------------------------------------------------------------------------------------- private drivers
-const drivers = buildArFunnel({
+const drivers = buildArFunnel(withBoost({
   id: 'ar-private-drivers',
   name: 'فانل سائق خاص: نوع الخدمة ← مواصفات السائق ← مقابلة المرشحين',
   category: CAT,
@@ -213,10 +214,10 @@ const drivers = buildArFunnel({
     noshow: ['driver_noshow', 'يا {{contact.first_name|}}، ما قدرنا نبدأ المقابلة اليوم. تبغى نحدد موعد ثاني؟'],
     after: { wa: ['driver_after', 'شكراً يا {{contact.first_name|}} 🙏 وش رأيك في المرشحين؟ لو اخترت واحد، رد باسمه ونجهز العقد.'] },
   },
-});
+}, RECRUITMENT_BOOSTS['ar-private-drivers']));
 
 // ------------------------------------------------------------------------------------------------- manpower for companies
-const manpower = buildArFunnel({
+const manpower = buildArFunnel(withBoost({
   id: 'ar-corporate-manpower',
   name: 'فانل توفير عمالة للشركات: طلب عرض ← احتياج المشروع ← العرض الفني',
   category: CAT,
@@ -281,6 +282,6 @@ const manpower = buildArFunnel({
     qualify: { form: 'needs', tag: 'احتياج-عمالة', field: 'headcount', hot: ['31 إلى 100', 'أكثر من 100'], notify: ['🔥 طلب عمالة كبير: {{contact.company}}', 'العدد: {{contact.custom.headcount}} – المهن: {{contact.custom.trades}} – المدة: {{contact.custom.duration}} – البداية: {{contact.custom.start}}'], task: 'جهّز عرض لـ {{contact.company}} اليوم' },
     replied: 'المتابعة الأوتوماتيك وقفت. كمّل معه وحط تاج "عرض-مقبول" بعد الموافقة.',
   },
-});
+}, RECRUITMENT_BOOSTS['ar-corporate-manpower']));
 
 export const AR_RECRUITMENT_TEMPLATES: SiteTemplate[] = [rental, transfer, drivers, manpower];
