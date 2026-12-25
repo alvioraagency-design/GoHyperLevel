@@ -4,6 +4,7 @@ import { HttpError, bad, notFound, clampLimit, type Ctx, type Route } from '../c
 import { id as newId, now, sha256 } from '../core/util.js';
 import { TooBig, changedColumns, fingerprint, kidCounts, kidsText, sameValue, type Snapshot } from './undo-core.js';
 import { clip, type Fmt, type UndoEntity } from './undo-table.js';
+import { requestLang } from '../i18n/data.js';
 
 /**
  * The undo journal. Before a tracked write (a guard) it takes a snapshot of the records the request is
@@ -93,6 +94,18 @@ interface Pending {
   rule: TrackRule;
   rid: string;
   items: { entity: string; id: string; before: Snapshot | null; tooBig?: boolean }[];
+}
+
+/** The undo toast in Arabic for an Arabic web app (nouns and verbs of the label; the record's own name stays as it is). */
+const AR_NOUNS: Record<string, string> = { Aufgabe: 'مهمة', Automation: 'أتمتة', Blockierung: 'حظر', 'Canvas-Board': 'لوحة', 'Custom Value': 'قيمة مخصصة', Deal: 'فرصة', Entwurf: 'مسودة', Firma: 'شركة', Formular: 'فورم', Funnel: 'فانل', Gesprächsleitfaden: 'سكريبت مكالمة', Kontakt: 'جهة اتصال', Kontaktfeld: 'خانة جهة اتصال', Konversation: 'محادثة', Notiz: 'ملاحظة', Pipeline: 'بايبلاين', Produkt: 'منتج', Rechnungsentwurf: 'مسودة فاتورة', Seite: 'صفحة', Tag: 'تاج', 'Tag-Kategorie': 'تصنيف تاجات', Termin: 'ميعاد', Ticket: 'تذكرة', 'Wiki-Seite': 'صفحة ويكي', Datensätze: 'سجلات' };
+const AR_VERBS: [RegExp, string][] = [[/Status geändert$/, 'الحالة اتغيرت'], [/Tags geändert$/, 'التاجات اتغيرت'], [/Nicht-stören geändert$/, 'عدم الإزعاج اتغير'], [/geändert$/, 'اتعدل'], [/gelöscht$/, 'اتمسح'], [/verschoben$/, 'اتنقل'], [/zusammengeführt$/, 'اتدمج'], [/wiederhergestellt$/, 'اترجع']];
+export function undoLabelAr(label: string): string {
+  let out = label;
+  for (const [re, ar] of AR_VERBS) if (re.test(out)) {
+    out = out.replace(re, ar);
+    break;
+  }
+  return out.replace(/^(\d+ )?([A-Za-zÄÖÜäöüß-]+(?: [A-Z][a-z]+)?)(?= |$)/, (m, n: string | undefined, w: string) => (AR_NOUNS[w] ? `${n ?? ''}${AR_NOUNS[w]}` : m)).replace(/„/g, '«').replace(/“/g, '»');
 }
 
 const VERBS: Record<string, string> = { update: 'geändert', delete: 'gelöscht', move: 'verschoben', status: 'Status geändert', tag: 'Tags geändert', merge: 'zusammengeführt', bulk: 'geändert' };
@@ -390,7 +403,7 @@ export function createJournal(app: App) {
 
   /** Tell the caller: response headers for the web app and the mobile app, and the agent's card. */
   function announce(ctx: Ctx, e: { id: string; label: string; notice?: string; group_label?: string }, headers = true) {
-    const label = e.group_label || e.label;
+    const label = requestLang.getStore() === 'ar' ? undoLabelAr(e.group_label || e.label) : e.group_label || e.label;
     ctx.undoSink?.push({ id: e.id, label, notice: e.notice || undefined });
     const res = ctx.res;
     if (headers && res && !res.headersSent && typeof res.setHeader === 'function') {
