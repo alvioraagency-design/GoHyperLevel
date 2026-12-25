@@ -1,5 +1,6 @@
-import { buildArFunnel, consentAr, emailF, fld, nameF, phoneF, radio, sel } from './site-templates-ar-build.js';
+import { buildArFunnel, withBoost, consentAr, emailF, fld, nameF, phoneF, radio, sel } from './site-templates-ar-build.js';
 import { px } from './site-templates-ar-kit.js';
+import { ERP_BOOSTS } from './site-templates-ar-boost-erp.js';
 import type { SiteTemplate } from './site-templates-kit.js';
 
 /** Arabic ERP funnels for software vendors and implementation partners: SMEs, retail/POS, manufacturing, contracting, HR & payroll. */
@@ -8,7 +9,7 @@ const COUNTRIES = ['السعودية', 'الإمارات', 'مصر', 'الكوي
 const company = (id = 'f4') => fld(id, 'text', 'اسم الشركة', 'company', true);
 
 // ------------------------------------------------------------------------------------------------ SMEs: accounting & inventory
-const sme = buildArFunnel({
+const sme = buildArFunnel(withBoost({
   id: 'ar-erp-sme',
   name: 'فانل نظام ERP للشركات الصغيرة والمتوسطة: طلب ديمو ← احتياج الشركة ← حجز الديمو',
   category: CAT,
@@ -77,10 +78,10 @@ const sme = buildArFunnel({
     noshow: ['erp_sme_noshow', 'يا {{contact.first_name|}}، فاتنا الديمو اليوم. تبغى نحدد موعد ثاني يناسبك؟'],
     after: { wa: ['erp_sme_after', 'شكراً على وقتك يا {{contact.first_name|}} 🙏\nبنرسل لك عرض السعر وخطة التطبيق على الإيميل. أي سؤال، حنا هنا.'] },
   },
-});
+}, ERP_BOOSTS['ar-erp-sme']));
 
 // ------------------------------------------------------------------------------------------------------- retail & POS
-const retail = buildArFunnel({
+const retail = buildArFunnel(withBoost({
   id: 'ar-erp-retail',
   name: 'فانل نظام نقاط بيع وإدارة فروع: طلب عرض ← بيانات المتجر ← التجربة والعرض',
   category: CAT,
@@ -144,10 +145,10 @@ const retail = buildArFunnel({
     qualify: { form: 'store', tag: 'بيانات-متجر', field: 'branches', hot: ['6 إلى 20', 'أكثر من 20'], notify: ['🔥 سلسلة فروع: {{contact.company}}', 'الفروع: {{contact.custom.branches}} – الكاشيرات: {{contact.custom.registers}} – الأجهزة: {{contact.custom.hardware}} – الحالي: {{contact.custom.current}}'], task: 'حدد مدير حساب لـ {{contact.company}} وكلّمه اليوم' },
     replied: 'المتابعة الأوتوماتيك وقفت. كمّل معه وحط تاج "عميل-pos" بعد التعاقد.',
   },
-});
+}, ERP_BOOSTS['ar-erp-retail']));
 
 // ----------------------------------------------------------------------------------------------------------- manufacturing
-const manufacturing = buildArFunnel({
+const manufacturing = buildArFunnel(withBoost({
   id: 'ar-erp-manufacturing',
   name: 'فانل ERP للمصانع: تقييم مجاني ← تحديات المصنع ← جلسة استشارية',
   category: CAT,
@@ -216,10 +217,10 @@ const manufacturing = buildArFunnel({
     noshow: ['erp_mfg_noshow', 'يا {{contact.first_name|}}، فاتتنا الجلسة اليوم. تبغى نحدد موعد ثاني؟'],
     after: { wa: ['erp_mfg_after', 'شكراً يا {{contact.first_name|}} 🙏 بنرسل لك ملخص الجلسة وخطة التطبيق المبدئية على الإيميل.'] },
   },
-});
+}, ERP_BOOSTS['ar-erp-manufacturing']));
 
 // ------------------------------------------------------------------------------------------------------------ contracting
-const contracting = buildArFunnel({
+const contracting = buildArFunnel(withBoost({
   id: 'ar-erp-contracting',
   name: 'فانل ERP لشركات المقاولات: طلب عرض ← بيانات المشاريع ← العرض والخطوات',
   category: CAT,
@@ -284,10 +285,10 @@ const contracting = buildArFunnel({
     qualify: { form: 'projects', tag: 'بيانات-مقاولات', field: 'active_projects', hot: ['11 إلى 30', 'أكثر من 30'], notify: ['🔥 مقاول كبير: {{contact.company}}', 'المشاريع: {{contact.custom.active_projects}} – النوع: {{contact.custom.project_types}} – الموديولات: {{contact.custom.modules}}'], task: 'رتّب ديمو لـ {{contact.company}} مع مدير المبيعات' },
     replied: 'المتابعة الأوتوماتيك وقفت. كمّل معه وحدد الديمو وحط تاج "ديمو-محجوز".',
   },
-});
+}, ERP_BOOSTS['ar-erp-contracting']));
 
 // ----------------------------------------------------------------------------------------------------------- HR & payroll
-const hr = buildArFunnel({
+const hr = buildArFunnel(withBoost({
   id: 'ar-erp-hr-payroll',
   name: 'فانل نظام موارد بشرية ورواتب: حاسبة الوقت ← احتياج الشركة ← ديمو',
   category: CAT,
@@ -356,6 +357,6 @@ const hr = buildArFunnel({
     noshow: ['hr_noshow', 'يا {{contact.first_name|}}، فاتنا الديمو اليوم. تبغى نحدد موعد ثاني؟'],
     after: { wa: ['hr_after', 'شكراً يا {{contact.first_name|}} 🙏 بنرسل لك عرض السعر وخطة التشغيل على الإيميل.'] },
   },
-});
+}, ERP_BOOSTS['ar-erp-hr-payroll']));
 
 export const AR_ERP_TEMPLATES: SiteTemplate[] = [sme, retail, manufacturing, contracting, hr];

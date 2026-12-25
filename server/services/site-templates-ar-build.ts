@@ -454,7 +454,7 @@ export interface Boost {
 
 export function withBoost(spec: ArSpec, b: Boost): ArSpec {
   const { faq, then, ...landing } = b;
-  const sections: Sec[] = faq ? spec.landing.sections.map((x) => (x[0] === 'faq' ? (['faq', faq, x[2]] as Sec) : x)) : spec.landing.sections;
+  const sections: Sec[] = faq ? spec.landing.sections.map((x) => (x[0] === 'faq' ? (['faq', faq, (x as any[])[2]] as Sec) : x)) : spec.landing.sections;
   return {
     ...spec,
     landing: { ...spec.landing, ...landing, sections },
