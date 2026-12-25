@@ -98,9 +98,13 @@ export function safeEqual(a: unknown, b: unknown): boolean {
 
 export const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 
+/** Arabic letters in Latin (a readable address for an Arabic name: "تجربة المحرر" → "tjrba-almhrr"). */
+const AR_LATIN: Record<string, string> = { ا: 'a', أ: 'a', إ: 'e', آ: 'a', ء: '', ؤ: 'o', ئ: 'e', ب: 'b', ت: 't', ث: 'th', ج: 'g', ح: 'h', خ: 'kh', د: 'd', ذ: 'z', ر: 'r', ز: 'z', س: 's', ش: 'sh', ص: 's', ض: 'd', ط: 't', ظ: 'z', ع: 'a', غ: 'gh', ف: 'f', ق: 'q', ك: 'k', ل: 'l', م: 'm', ن: 'n', ه: 'h', ة: 'a', و: 'w', ي: 'y', ى: 'a', '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4', '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9' };
 export function slugify(s: string): string {
   return (
     s
+      .replace(/[\u0610-\u061a\u064b-\u065f\u0670\u0640]/g, '')
+      .replace(/[\u0621-\u064a\u0660-\u0669]/g, (ch) => AR_LATIN[ch] ?? '')
       .toLowerCase()
       .normalize('NFKD')
       .replace(/[̀-ͯ]/g, '')

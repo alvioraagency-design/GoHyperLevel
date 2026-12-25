@@ -99,6 +99,10 @@ interface Pending {
 /** The undo toast in Arabic for an Arabic web app (nouns and verbs of the label; the record's own name stays as it is). */
 const AR_NOUNS: Record<string, string> = { Aufgabe: 'مهمة', Automation: 'أتمتة', Blockierung: 'حظر', 'Canvas-Board': 'لوحة', 'Custom Value': 'قيمة مخصصة', Deal: 'فرصة', Entwurf: 'مسودة', Firma: 'شركة', Formular: 'فورم', Funnel: 'فانل', Gesprächsleitfaden: 'سكريبت مكالمة', Kontakt: 'جهة اتصال', Kontaktfeld: 'خانة جهة اتصال', Konversation: 'محادثة', Notiz: 'ملاحظة', Pipeline: 'بايبلاين', Produkt: 'منتج', Rechnungsentwurf: 'مسودة فاتورة', Seite: 'صفحة', Tag: 'تاج', 'Tag-Kategorie': 'تصنيف تاجات', Termin: 'ميعاد', Ticket: 'تذكرة', 'Wiki-Seite': 'صفحة ويكي', Datensätze: 'سجلات' };
 const AR_VERBS: [RegExp, string][] = [[/Status geändert$/, 'الحالة اتغيرت'], [/Tags geändert$/, 'التاجات اتغيرت'], [/Nicht-stören geändert$/, 'عدم الإزعاج اتغير'], [/geändert$/, 'اتعدل'], [/gelöscht$/, 'اتمسح'], [/verschoben$/, 'اتنقل'], [/zusammengeführt$/, 'اتدمج'], [/wiederhergestellt$/, 'اترجع']];
+const AR_NOTICES: Record<string, string> = {
+  'Veröffentlichte Seiten waren in der Zwischenzeit nicht erreichbar.': 'الصفحات المنشورة مكانتش بتفتح للزوار في الفترة دي.',
+  'Benachrichtigungen an den Kontakt, die schon unterwegs sind, lassen sich nicht zurückholen.': 'الإشعارات اللي اتبعتت لجهة الاتصال مينفعش ترجع.',
+};
 export function undoLabelAr(label: string): string {
   let out = label;
   for (const [re, ar] of AR_VERBS) if (re.test(out)) {
@@ -404,6 +408,7 @@ export function createJournal(app: App) {
   /** Tell the caller: response headers for the web app and the mobile app, and the agent's card. */
   function announce(ctx: Ctx, e: { id: string; label: string; notice?: string; group_label?: string }, headers = true) {
     const label = requestLang.getStore() === 'ar' ? undoLabelAr(e.group_label || e.label) : e.group_label || e.label;
+    if (e.notice && requestLang.getStore() === 'ar') e = { ...e, notice: AR_NOTICES[e.notice] ?? e.notice };
     ctx.undoSink?.push({ id: e.id, label, notice: e.notice || undefined });
     const res = ctx.res;
     if (headers && res && !res.headersSent && typeof res.setHeader === 'function') {
