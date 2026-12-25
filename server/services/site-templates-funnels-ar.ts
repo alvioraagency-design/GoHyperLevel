@@ -2,6 +2,7 @@ import { col, h, p, row, section, type B, type SiteTemplate } from './site-templ
 import { boostTemplate, type Boost } from './site-templates-ar-build.js';
 import { MEDICAL_BOOSTS } from './site-templates-ar-boost-medical.js';
 import { ELEVATOR_BOOSTS } from './site-templates-ar-boost-elevators.js';
+import { REALESTATE_BOOSTS } from './site-templates-ar-boost-realestate.js';
 import { arCss, arHero, cardsGrid, checkCard, faqAr, finalCta, howItWorks, photoSplit, privacyAr, promiseStrip, px, reviewSlots, stepBar, stepHero, waLink, whatsappFloat } from './site-templates-ar-kit.js';
 
 /**
@@ -1013,7 +1014,7 @@ const recruitment: SiteTemplate = {
 };
 
 /** The conversion layer (offer, problems, guarantee, objections, next steps) on top of the hand-written funnels. */
-const BOOSTS: Record<string, Boost> = { ...MEDICAL_BOOSTS, ...ELEVATOR_BOOSTS };
+const BOOSTS: Record<string, Boost> = { ...MEDICAL_BOOSTS, ...ELEVATOR_BOOSTS, ...REALESTATE_BOOSTS };
 const boosted = (t: SiteTemplate, c: typeof MED): SiteTemplate => (BOOSTS[t.id] ? boostTemplate(t, BOOSTS[t.id], c) : t);
 
 export const AR_FUNNEL_TEMPLATES: SiteTemplate[] = [boosted(medical, MED), boosted(elevators, ELV), boosted(realEstate, RE), boosted(services, SRV), boosted(recruitment, REC)];

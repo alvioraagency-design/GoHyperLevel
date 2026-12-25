@@ -1,12 +1,13 @@
-import { buildArFunnel, consentAr, emailF, fld, nameF, phoneF, radio, sel } from './site-templates-ar-build.js';
+import { buildArFunnel, withBoost, consentAr, emailF, fld, nameF, phoneF, radio, sel } from './site-templates-ar-build.js';
 import { px } from './site-templates-ar-kit.js';
+import { REALESTATE_BOOSTS } from './site-templates-ar-boost-realestate.js';
 import type { SiteTemplate } from './site-templates-kit.js';
 
 /** Arabic real-estate funnels (Saudi wording): commercial units, investment units, villa compounds, land plots. */
 const CAT = 'السوق العربي';
 
 // ---------------------------------------------------------------------------------------------------------- shops & offices
-const commercial = buildArFunnel({
+const commercial = buildArFunnel(withBoost({
   id: 'ar-realestate-commercial',
   name: 'فانل عقار تجاري: طلب محل أو مكتب ← احتياج النشاط ← قائمة وحدات مختارة',
   category: CAT,
@@ -71,10 +72,10 @@ const commercial = buildArFunnel({
     qualify: { form: 'needs', tag: 'احتياج-تجاري', field: 'timeline', hot: ['خلال شهر'], notify: ['🔥 طلب تجاري مستعجل: {{contact.name}}', 'النشاط: {{contact.custom.activity}} – المساحة: {{contact.custom.area}} – المنطقة: {{contact.custom.district}} – الميزانية: {{contact.custom.budget}}'], task: 'أرسل 3 وحدات لـ {{contact.name}} اليوم' },
     replied: 'المتابعة الأوتوماتيك وقفت. أرسل له الوحدات وحدد معاينة وحط تاج "موعد-معاينة".',
   },
-});
+}, REALESTATE_BOOSTS['ar-realestate-commercial']));
 
 // ------------------------------------------------------------------------------------------------------ investment units
-const investment = buildArFunnel({
+const investment = buildArFunnel(withBoost({
   id: 'ar-realestate-investment',
   name: 'فانل استثمار عقاري: دراسة العائد ← ملف المستثمر ← مكالمة مع المستشار',
   category: CAT,
@@ -143,10 +144,10 @@ const investment = buildArFunnel({
     noshow: ['invest_noshow', 'يا {{contact.first_name|}}، ما قدرنا نوصلك في موعد المكالمة. تبغى نحدد موعد ثاني؟'],
     after: { wa: ['invest_after', 'شكراً على وقتك يا {{contact.first_name|}} 🙏\nأرسلنا لك ملخص الوحدات اللي تكلمنا عنها. أي سؤال، حنا هنا.'] },
   },
-});
+}, REALESTATE_BOOSTS['ar-realestate-investment']));
 
 // ------------------------------------------------------------------------------------------------------------ villa compound
-const villas = buildArFunnel({
+const villas = buildArFunnel(withBoost({
   id: 'ar-realestate-villas',
   name: 'فانل فلل كمبوند فاخر: البروشور ← حجز جولة في الموقع ← تأكيد الزيارة',
   category: CAT,
@@ -206,10 +207,10 @@ const villas = buildArFunnel({
     noshow: ['villas_noshow', 'يا {{contact.first_name|}}، ما شفناك في الجولة اليوم. تبغى نحدد موعد ثاني؟'],
     after: { wa: ['villas_after', 'شكراً على زيارتك يا {{contact.first_name|}} 🏡\nأرسلنا لك تفاصيل الفيلا اللي عجبتك وخطة السداد. أي سؤال، حنا هنا.'] },
   },
-});
+}, REALESTATE_BOOSTS['ar-realestate-villas']));
 
 // ------------------------------------------------------------------------------------------------------------------ land plots
-const land = buildArFunnel({
+const land = buildArFunnel(withBoost({
   id: 'ar-realestate-land',
   name: 'فانل أراضي ومخططات: غرض الأرض ← المواصفات والميزانية ← قائمة القطع',
   category: CAT,
@@ -274,6 +275,6 @@ const land = buildArFunnel({
     qualify: { form: 'specs', tag: 'مواصفات-أرض', field: 'payment', hot: ['كاش جاهز'], notify: ['🔥 مشتري أرض كاش: {{contact.name}}', 'الحي: {{contact.custom.district}} – المساحة: {{contact.custom.area}} – الميزانية: {{contact.custom.budget}}'], task: 'أرسل أفضل 3 قطع لـ {{contact.name}} اليوم' },
     replied: 'المتابعة الأوتوماتيك وقفت. أرسل له القطع وحدد معاينة وحط تاج "موعد-معاينة".',
   },
-});
+}, REALESTATE_BOOSTS['ar-realestate-land']));
 
 export const AR_REALESTATE_TEMPLATES: SiteTemplate[] = [commercial, investment, villas, land];
