@@ -8,6 +8,8 @@ import { hasIdentity } from '../services/inbound-webhooks.js';
 import { designFields } from '../services/email-design.js';
 import { cleanErrorSettings } from '../services/workflow-errors.js';
 import { TRIGGERS, branchKeys, installWorkflowEngine, processRun, startWorkflow, walk, type Step } from '../services/workflow-engine.js';
+import { requestLang } from '../i18n/data.js';
+import { WORKFLOW_RECIPES_AR } from '../i18n/workflow-recipes-ar.js';
 
 const STEP_TYPES = [
   'send_email', 'send_sms', 'wait', 'if', 'goal', 'end', 'add_tag', 'remove_tag', 'update_field', 'set_dnd',
@@ -127,7 +129,12 @@ export const workflowsModule: Module = {
     stepCleaners = () => app.services.workflowStepCleaners ?? {};
     // Other modules add triggers (e.g. call.missed) and recipes via app.services.
     const triggers = (): string[] => [...TRIGGERS, ...(app.services.workflowTriggers ?? [])];
-    const recipes = (): Record<string, Recipe> => ({ ...RECIPES, ...(app.services.workflowRecipes ?? {}) });
+    const recipes = (): Record<string, Recipe> => {
+      const all: Record<string, Recipe> = { ...RECIPES, ...(app.services.workflowRecipes ?? {}) };
+      if (requestLang.getStore() !== 'ar') return all;
+      // Arabic web app: the recipes' names and texts in Arabic (server/i18n/workflow-recipes-ar.ts).
+      return Object.fromEntries(Object.entries(all).map(([k, r]) => [k, WORKFLOW_RECIPES_AR[k] ? { ...r, name: WORKFLOW_RECIPES_AR[k].name, steps: (WORKFLOW_RECIPES_AR[k].steps ?? r.steps) as Recipe['steps'] } : r]));
+    };
     router.get('/api/workflows/meta', 'location', () => ({ triggers: triggers(), steps: [...STEP_TYPES, ...extraSteps()], recipes: Object.entries(recipes()).map(([k, r]) => ({ key: k, name: r.name })) }));
 
     router.get('/api/workflows', 'location', (ctx) =>
