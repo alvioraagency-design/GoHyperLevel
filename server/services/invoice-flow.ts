@@ -19,6 +19,7 @@ import {
   creditClosed,
   parseAddress,
   rangeCfg,
+  arabicRanges,
   rangePeriod,
   skontoCents,
   skontoDeadline,
@@ -255,7 +256,7 @@ export const draftNumber = () => `${DRAFT_PREFIX}${token(6).replace(/[^A-Za-z0-9
  * A number that already exists (imported documents) is skipped; that is the only way a number is left out.
  */
 export function allocateNumber(app: App, loc: string, range: RangeKey, issuedAt: string): string {
-  const cfg = rangeCfg(billingSettings(app, loc), range);
+  const cfg = rangeCfg(billingSettings(app, loc), range, arabicRanges(app, loc));
   const year = ymdInTz(new Date(issuedAt), tzOf(app, loc)).slice(0, 4);
   const period = rangePeriod(cfg, year);
   for (let i = 0; i < 1000; i++) {
@@ -277,7 +278,7 @@ export const rangeOf = (inv: Pick<Inv, 'kind' | 'credit_type'>): RangeKey => (in
 
 /** Where each range stands: the settings, the last number given out and the next one. */
 export function rangeStatus(app: App, loc: string, range: RangeKey) {
-  const cfg = rangeCfg(billingSettings(app, loc), range);
+  const cfg = rangeCfg(billingSettings(app, loc), range, arabicRanges(app, loc));
   const year = ymdInTz(new Date(), tzOf(app, loc)).slice(0, 4);
   const period = rangePeriod(cfg, year);
   const row = app.db.get<{ last: number }>('SELECT last FROM invoice_counters WHERE location_id = ? AND range = ? AND period = ?', loc, range, period);

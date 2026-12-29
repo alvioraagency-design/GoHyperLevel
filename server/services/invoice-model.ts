@@ -9,6 +9,8 @@
 
 import { createHash } from 'node:crypto';
 import { daysBetweenYmd, localDayStart, ymdInTz } from '../core/time.js';
+import type { App } from '../core/app.js';
+import { publicLang } from '../core/public-lang.js';
 
 // --- lines and totals ---------------------------------------------------------------------------------------------------
 
@@ -209,6 +211,17 @@ export const RANGE_DEFAULTS: Record<RangeKey, RangeCfg> = {
   estimate: { prefix: 'AN-', with_year: false, year_reset: false, digits: 0, start: 1001 },
 };
 
+/** The same ranges for an Arabic account: international prefixes (invoice, credit note, cancellation, quote). */
+export const RANGE_DEFAULTS_AR: Record<RangeKey, Pick<RangeCfg, 'prefix'>> = { invoice: { prefix: 'INV-' }, credit: { prefix: 'CN-' }, storno: { prefix: 'CX-' }, estimate: { prefix: 'QT-' } };
+
+/**
+ * True when a sub-account numbers with the Arabic prefixes: its pages are Arabic and it has not issued a number with the German
+ * defaults yet (a running sequence never changes its prefix).
+ */
+export function arabicRanges(app: App, locationId: string): boolean {
+  return publicLang(app, locationId) === 'ar' && !app.db.get(`SELECT 1 AS x FROM invoices WHERE location_id = ? AND (number LIKE 'RE-%' OR number LIKE 'GS-%' OR number LIKE 'ST-%' OR number LIKE 'AN-%') LIMIT 1`, locationId);
+}
+
 const PREFIX_RE = /^[A-Za-z0-9_./-]{0,14}$/;
 
 /** Cleans one range from user input; throws German messages. */
@@ -239,9 +252,9 @@ export function cleanRange(input: any, base: RangeCfg): RangeCfg {
  * The effective configuration of a range: defaults, the old settings (`prefix`, `next`, `next_estimate`) and the
  * ranges saved by the number-range page, in that order.
  */
-export function rangeCfg(settings: Record<string, any> | undefined, key: RangeKey): RangeCfg {
+export function rangeCfg(settings: Record<string, any> | undefined, key: RangeKey, arabic = false): RangeCfg {
   const s = settings ?? {};
-  let cfg: RangeCfg = { ...RANGE_DEFAULTS[key] };
+  let cfg: RangeCfg = { ...RANGE_DEFAULTS[key], ...(arabic ? RANGE_DEFAULTS_AR[key] : {}) };
   if (key === 'invoice') {
     if (typeof s.prefix === 'string') cfg.prefix = s.prefix;
     if (Number(s.next) > 0) cfg.start = Math.floor(Number(s.next));

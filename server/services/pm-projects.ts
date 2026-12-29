@@ -3,6 +3,7 @@ import { bad, notFound, str } from '../core/http.js';
 import { id as newId, now } from '../core/util.js';
 import {
   DEFAULT_STATUSES,
+  defaultStatusesFor,
   FIELD_TYPES,
   PROJECT_STATES,
   STATUS_CATEGORIES,
@@ -199,7 +200,7 @@ export function createProject(app: App, locationId: string, b: any, actor: Actor
   };
   db.tx(() => {
     db.insert('pm_projects', row);
-    insertStatuses(app, locationId, row.id, DEFAULT_STATUSES);
+    insertStatuses(app, locationId, row.id, defaultStatusesFor(app, locationId));
     if (tpl) applyTemplate(app, row as ProjectRow, tpl.data, actor, { start: String(b.start ?? '') || undefined, creator: actor.id, inTx: true });
   });
   return getProjectOut(app, locationId, row.id);

@@ -1,5 +1,5 @@
 import { zonedToUtc } from '../core/time.js';
-import { normalizeEmail, normalizePhone } from '../core/util.js';
+import { normalizeEmail, normalizePhone, slugify } from '../core/util.js';
 
 /**
  * Building blocks of the relational CRM (companies, custom objects, properties): property types,
@@ -48,7 +48,8 @@ const err = (m: string) => new ValueError(m);
 
 /** "Mein Feld!" → "mein_feld" (a-z, 0-9, _; starts with a letter). */
 export function keyFromLabel(label: string): string {
-  const k = label
+  // Arabic letters are written in Latin first ("المشاريع" → almsharya), so an Arabic name gives a readable key.
+  const k = (/[\u0600-\u06ff]/.test(label) ? slugify(label) : label)
     .toLowerCase()
     .replace(/ä/g, 'ae')
     .replace(/ö/g, 'oe')

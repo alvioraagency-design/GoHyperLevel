@@ -2,6 +2,7 @@ import type { App, Module } from '../core/app.js';
 import { parseJson, parseRows } from '../core/db.js';
 import { bad, notFound, num, str, type Ctx } from '../core/http.js';
 import { formatInTz } from '../core/time.js';
+import { contentLang } from '../core/public-lang.js';
 import { id, now, slugify } from '../core/util.js';
 import { getContact } from '../services/contacts.js';
 import { portalUrl } from '../services/courses.js';
@@ -348,7 +349,7 @@ export const communityModule: Module = {
       db.tx(() => {
         db.insert('community_groups', g);
         // A sensible start: general chat, introductions and team-only announcements.
-        const starters: [string, string, number][] = Array.isArray(b.channels) && b.channels.length ? b.channels.map((c: any) => [String(c?.name ?? c), '', c?.admin_only ? 1 : 0]) : [['Allgemein', '💬', 0], ['Vorstellungsrunde', '👋', 0], ['Ankündigungen', '📣', 1]];
+        const starters: [string, string, number][] = Array.isArray(b.channels) && b.channels.length ? b.channels.map((c: any) => [String(c?.name ?? c), '', c?.admin_only ? 1 : 0]) : contentLang(app, ctx.locationId) === 'ar' ? [['عام', '💬', 0], ['عرّف بنفسك', '👋', 0], ['إعلانات', '📣', 1]] : [['Allgemein', '💬', 0], ['Vorstellungsrunde', '👋', 0], ['Ankündigungen', '📣', 1]];
         starters.slice(0, 20).forEach(([cname, emoji, adminOnly], i) => {
           const n = String(cname).trim().slice(0, 60) || `Kanal ${i + 1}`;
           db.insert('community_channels', { id: id(), location_id: ctx.locationId, group_id: g.id, name: n, slug: uniqueSlug('community_channels', g.id, n), emoji, admin_only: adminOnly, position: i, created_at: now(), updated_at: now() });

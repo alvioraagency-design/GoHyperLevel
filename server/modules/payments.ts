@@ -48,6 +48,7 @@ import {
   daysOverdue,
   docState,
   docTitle,
+  arabicRanges,
   DOC_STATE_LABELS,
   isDraftNumber,
   isTaxMode,
@@ -74,7 +75,8 @@ export function totals(items: LineItem[], mode: TaxMode = 'standard') {
 export function invoiceSettings(app: App, locationId: string) {
   const s = app.location(locationId)!.settings.invoices ?? {};
   return {
-    prefix: s.prefix ?? 'RE-',
+    // Arabic accounts number from INV- (services/invoice-model.ts arabicRanges).
+    prefix: s.prefix ?? (arabicRanges(app, locationId) ? 'INV-' : 'RE-'),
     next: Number(s.next) || 1001,
     tax_rate: s.small_business ? 0 : Number(s.tax_rate ?? 19),
     small_business: !!s.small_business,

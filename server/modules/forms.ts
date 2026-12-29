@@ -27,6 +27,9 @@ const FILE_MAX = 5 * 1024 * 1024;
 const SIGNATURE_MAX = 200 * 1024;
 const FILE_TYPES = /^(image\/(png|jpeg|gif|webp|heic)|application\/(pdf|zip|msword|vnd\.openxmlformats-officedocument\.[\w.]+|vnd\.ms-excel|vnd\.ms-powerpoint|vnd\.oasis\.opendocument\.[\w.]+)|text\/(plain|csv))$/;
 
+/** Where a contact came from when a form created it: "Formular: <name>", or "فورم: <name>" in an Arabic account. */
+export const formSource = (app: App, form: { name: string; location_id: string }) => `${publicLang(app, form.location_id) === 'ar' ? 'فورم' : 'Formular'}: ${form.name}`;
+
 export const DEFAULT_FIELDS: FormField[] = [
   { id: 'f1', type: 'text', label: 'Vorname', name: 'first_name', required: true },
   { id: 'f2', type: 'text', label: 'Nachname', name: 'last_name' },
@@ -230,13 +233,13 @@ export function storeSubmission(app: App, plan: Plan, meta: { ip?: string } = {}
   const tags = [...(s.tags ?? []), ...(ending?.tag ? [ending.tag] : [])];
   if (contactInput.email || contactInput.phone || contactInput.first_name || contactInput.name) {
     // Public input: never changes a stored e-mail address or phone number (services/contacts.ts).
-    const { contact } = upsertContact(app, form.location_id, contactInput, { source: `Formular: ${form.name}`, tags, publicInput: true });
+    const { contact } = upsertContact(app, form.location_id, contactInput, { source: formSource(app, form), tags, publicInput: true });
     contactId = contact.id;
     logActivity(app, form.location_id, contact.id, 'form.submitted', `Formular „${form.name}“ ausgefüllt`, { answers });
     mapped = app.services.formMapping?.apply(form, plan, contact.id);
     if (s.pipeline_id && !mapped?.dealHandled) {
       try {
-        createOpportunity(app, form.location_id, { pipeline_id: s.pipeline_id, stage_id: s.stage_id, contact_id: contact.id, source: `Formular: ${form.name}` });
+        createOpportunity(app, form.location_id, { pipeline_id: s.pipeline_id, stage_id: s.stage_id, contact_id: contact.id, source: formSource(app, form) });
       } catch (e) {
         console.warn('[forms] opportunity:', (e as Error).message);
       }

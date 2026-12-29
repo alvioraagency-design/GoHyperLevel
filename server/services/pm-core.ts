@@ -7,6 +7,7 @@ import { hmInTz, ymdInTz, zonedToUtc } from '../core/time.js';
 import { id as newId, now } from '../core/util.js';
 import { addDays, isYmd } from './pm-schedule.js';
 import { grants, hiddenUser } from '../core/permissions.js';
+import { contentLang } from '../core/public-lang.js';
 
 /**
  * Project planning, shared pieces: projects/statuses/sections/custom fields, the people who can be assigned,
@@ -27,6 +28,15 @@ export const DEFAULT_STATUSES: { name: string; category: StatusCategory; color: 
   { name: 'Erledigt', category: 'done', color: '#10b981' },
 ];
 export const DEFAULT_PROJECT_NAME = 'Allgemein';
+/** The same statuses and default project for an Arabic account (same categories and colours, Arabic names). */
+export const DEFAULT_STATUSES_AR: { name: string; category: StatusCategory; color: string }[] = [
+  { name: 'مفتوحة', category: 'todo', color: '#94a3b8' },
+  { name: 'شغالين فيها', category: 'active', color: '#3b82f6' },
+  { name: 'بتتراجع', category: 'active', color: '#f59e0b' },
+  { name: 'خلصت', category: 'done', color: '#10b981' },
+];
+/** Statuses a new project of this sub-account starts with. */
+export const defaultStatusesFor = (app: App, locationId: string) => (contentLang(app, locationId) === 'ar' ? DEFAULT_STATUSES_AR : DEFAULT_STATUSES);
 export const FIELD_TYPES = ['text', 'number', 'date', 'select', 'checkbox', 'url'] as const;
 const COLOR = /^#[0-9a-f]{6}$/i;
 
@@ -244,9 +254,10 @@ export function ensureDefaultProject(app: App, locationId: string): string {
   let p = db.get<{ id: string }>('SELECT id FROM pm_projects WHERE location_id = ? AND is_default = 1', locationId);
   if (!p) {
     const t = now();
-    const row = { id: newId(), location_id: locationId, name: DEFAULT_PROJECT_NAME, description: 'Aufgaben ohne eigenes Projekt', color: '#64748b', status: 'active', is_default: 1, position: -1, created_at: t, updated_at: t };
+    const ar = contentLang(app, locationId) === 'ar';
+    const row = { id: newId(), location_id: locationId, name: ar ? 'عام' : DEFAULT_PROJECT_NAME, description: ar ? 'المهام اللي ملهاش مشروع' : 'Aufgaben ohne eigenes Projekt', color: '#64748b', status: 'active', is_default: 1, position: -1, created_at: t, updated_at: t };
     db.tx(() => {
-      if (db.run(`INSERT OR IGNORE INTO pm_projects (id, location_id, name, description, color, status, is_default, position, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, row.id, row.location_id, row.name, row.description, row.color, row.status, row.is_default, row.position, row.created_at, row.updated_at).changes) insertStatuses(app, locationId, row.id, DEFAULT_STATUSES);
+      if (db.run(`INSERT OR IGNORE INTO pm_projects (id, location_id, name, description, color, status, is_default, position, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, row.id, row.location_id, row.name, row.description, row.color, row.status, row.is_default, row.position, row.created_at, row.updated_at).changes) insertStatuses(app, locationId, row.id, ar ? DEFAULT_STATUSES_AR : DEFAULT_STATUSES);
     });
     p = db.get<{ id: string }>('SELECT id FROM pm_projects WHERE location_id = ? AND is_default = 1', locationId)!;
   }

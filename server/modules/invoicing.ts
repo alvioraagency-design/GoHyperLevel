@@ -17,6 +17,7 @@ import {
   isTaxMode,
   normalizeIban,
   rangeCfg,
+  arabicRanges,
   rangePeriod,
   type RangeKey,
 } from '../services/invoice-model.js';
@@ -206,7 +207,7 @@ export function cleanInvoiceSettings(app: App, loc: string, b: Record<string, an
       try {
         // the next number is set through the counter below, not stored as the start of the range
         const { next: _n, ...rest } = b.ranges[key];
-        ranges[key] = cleanRange(rest, rangeCfg(cur, key));
+        ranges[key] = cleanRange(rest, rangeCfg(cur, key, arabicRanges(app, loc)));
       } catch (e) {
         throw bad(`${RANGE_LABELS[key]}: ${(e as Error).message}`);
       }
@@ -220,7 +221,7 @@ export function cleanInvoiceSettings(app: App, loc: string, b: Record<string, an
 function setNextNumber(app: App, loc: string, key: RangeKey, next: unknown) {
   const n = Number(next);
   if (!Number.isInteger(n) || n < 0 || n > 999_999_999) throw bad('Nächste Nummer: eine ganze Zahl');
-  const cfg = rangeCfg(billingSettings(app, loc), key);
+  const cfg = rangeCfg(billingSettings(app, loc), key, arabicRanges(app, loc));
   const year = ymdInTz(new Date(), tzOf(app, loc)).slice(0, 4);
   const period = rangePeriod(cfg, year);
   const row = app.db.get<{ last: number }>('SELECT last FROM invoice_counters WHERE location_id = ? AND range = ? AND period = ?', loc, key, period);

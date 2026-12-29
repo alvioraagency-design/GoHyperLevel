@@ -1,4 +1,5 @@
 import type { App } from '../core/app.js';
+import { contentLang } from '../core/public-lang.js';
 import { parseJson, parseRows } from '../core/db.js';
 import { bad, notFound, num, str } from '../core/http.js';
 import { render } from '../core/template.js';
@@ -51,7 +52,10 @@ export function loadHelpdeskSettings(app: App, locationId: string): HelpdeskSett
   } catch {
     data = null;
   }
-  return withHelpdeskDefaults(data);
+  const s = withHelpdeskDefaults(data);
+  // An Arabic account that never set its ticket types gets them in Arabic.
+  if (!Array.isArray(data?.categories) && contentLang(app, locationId) === 'ar') s.categories = ['عام', 'مشكلة فنية', 'الفواتير', 'شكوى'];
+  return s;
 }
 
 export function saveHelpdeskSettings(app: App, locationId: string, s: HelpdeskSettings) {
