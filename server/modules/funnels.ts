@@ -10,6 +10,8 @@ import { pageUrl, renderPage, renderBlock } from '../services/site-render.js';
 import { miniMarkdown, type Block } from '../services/site-blocks.js';
 import { cleanPageLayout, cleanSiteSettings } from '../services/site-settings.js';
 import { SECTION_LIBRARY } from '../services/site-sections-ar.js';
+import { FUNNEL_STARTERS_AR } from '../services/funnel-starters-ar.js';
+import { contentLang } from '../core/public-lang.js';
 
 /**
  * Funnels and websites: the sites, their pages, the public pages (/p/<site>/<page>, custom domains), sitemap.xml and robots.txt.
@@ -107,7 +109,8 @@ export const funnelsModule: Module = {
       for (let i = 2; db.get('SELECT id FROM funnels WHERE slug = ? AND id != ?', slug, except); i++) slug = `${slugify(base)}-${i}`;
       return slug;
     };
-    const urlOf = (f: any, p?: any) => `${f.domain ? `https://${f.domain}` : `${app.baseUrl()}/p/${f.slug}`}${p ? `/${p.slug}` : ''}`;
+    // A customer site in cloud mode lives on its own address (modules/cloud-sites.ts sets siteBaseUrl); otherwise its domain or /p/<slug>.
+    const urlOf = (f: any, p?: any) => `${app.services.siteBaseUrl?.(f) || (f.domain ? `https://${f.domain}` : `${app.baseUrl()}/p/${f.slug}`)}${p ? `/${p.slug}` : ''}`;
     const withDomain = (f: any) => ({ ...f, domain_status: f.domain ? app.services.domainStatus?.(f.domain) : undefined });
 
     router.get('/api/funnels', 'location', (ctx) =>
@@ -123,8 +126,12 @@ export const funnelsModule: Module = {
     router.post('/api/funnels', 'location', (ctx) => {
       const name = str(ctx.body.name, 'Name', { required: true, max: 120 });
       const kind = ctx.body.kind === 'website' ? 'website' : 'funnel';
-      const tpl = TEMPLATES[ctx.body.template] ?? TEMPLATES[kind === 'website' ? 'website' : 'blank'];
-      const f = { id: id(), location_id: ctx.locationId, name, slug: uniqueSlug(ctx.body.slug || name), kind, settings: { color: '#2563eb', ...cleanSiteSettings(ctx.body.settings ?? {}) }, created_at: now(), updated_at: now() };
+      // An Arabic account starts with Arabic pages that read right to left.
+      const arabic = contentLang(app, ctx.locationId) === 'ar';
+      const set = arabic ? FUNNEL_STARTERS_AR : TEMPLATES;
+      const tpl = set[ctx.body.template] ?? set[kind === 'website' ? 'website' : 'blank'];
+      const settingsIn = cleanSiteSettings(ctx.body.settings ?? {});
+      const f = { id: id(), location_id: ctx.locationId, name, slug: uniqueSlug(ctx.body.slug || name), kind, settings: { color: '#2563eb', ...(arabic && !settingsIn.languages ? { languages: { default: 'ar', list: [] } } : {}), ...settingsIn }, created_at: now(), updated_at: now() };
       db.tx(() => {
         db.insert('funnels', f);
         tpl.forEach((p, i) =>

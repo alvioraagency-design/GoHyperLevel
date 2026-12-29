@@ -47,8 +47,8 @@ ${opts.body}
 </html>`;
 }
 
-export function messagePage(title: string, message: string): string {
-  return publicPage({ title, body: `<div class="wrap"><div class="card"><h1>${escapeHtml(title)}</h1><p class="muted">${escapeHtml(message)}</p></div></div>` });
+export function messagePage(title: string, message: string, lang?: string): string {
+  return publicPage({ title, lang, body: `<div class="wrap"><div class="card"><h1>${escapeHtml(title)}</h1><p class="muted">${escapeHtml(message)}</p></div></div>` });
 }
 
 /** For public pages that only work with JavaScript (booking, webinar, review): a short hint for visitors without it, like the forms have. */

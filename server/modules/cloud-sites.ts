@@ -6,6 +6,7 @@ import { now } from '../core/util.js';
 import { messagePage } from '../core/page.js';
 import { hostSafeSlug, sitesDomain, slugOfSitesHost, txtHas, verifyRecordName, verifyToken } from '../services/cloud-sites.js';
 import { cloudEnabled, tenantOfLocation } from './cloud.js';
+import { publicLang } from '../core/public-lang.js';
 
 /**
  * Customer sites in cloud mode (docs/cloud.md#customer-sites-their-own-origin-and-verified-domains):
@@ -96,6 +97,7 @@ export const cloudSitesModule: Module = {
       return { domain, required: true, verified: !!r.verified_at, method: r.method, record: { type: 'TXT', name: verifyRecordName(domain), value: verifyToken(app.config.secret, lid, domain) }, checked_at: r.checked_at, error: r.error };
     };
 
+    const hostOf = (ctx: Ctx) => String(ctx.req.headers.host ?? '').split(':')[0].toLowerCase();
     // --- 1 + 2: hosts ------------------------------------------------------------------------------------------------
     app.rewrites.unshift((host, path) => {
       const sd = sitesDomain();
@@ -112,13 +114,21 @@ export const cloudSitesModule: Module = {
     });
     router.get('/_site/:kind', 'public', (ctx) => {
       const pending = ctx.params.kind === 'pending';
-      const r = html(pending ? messagePage('Domain wird geprüft', 'Diese Website ist eingerichtet, die Domain aber noch nicht bestätigt. Sobald der Inhaber den DNS-Eintrag angelegt hat, ist sie hier erreichbar.') : messagePage('Nicht gefunden', 'Unter dieser Adresse gibt es keine Website.'), pending ? 503 : 404);
+      const f = pending ? funnelByHost(hostOf(ctx)) : undefined;
+      const ar = publicLang(app, f?.location_id) === 'ar';
+      const page = pending
+        ? ar
+          ? messagePage('الدومين لسه بيتراجع', 'الموقع جاهز، بس الدومين لسه ما اتأكدش. أول ما صاحب الموقع يضيف سجل الـ DNS، الموقع هيفتح هنا.', 'ar')
+          : messagePage('Domain wird geprüft', 'Diese Website ist eingerichtet, die Domain aber noch nicht bestätigt. Sobald der Inhaber den DNS-Eintrag angelegt hat, ist sie hier erreichbar.')
+        : ar
+          ? messagePage('الصفحة مش موجودة', 'مفيش موقع على العنوان ده.', 'ar')
+          : messagePage('Nicht gefunden', 'Unter dieser Adresse gibt es keine Website.');
+      const r = html(page, pending ? 503 : 404);
       r.headers['x-robots-tag'] = 'noindex';
       r.headers['cache-control'] = 'no-store';
       return r;
     });
 
-    const hostOf = (ctx: Ctx) => String(ctx.req.headers.host ?? '').split(':')[0].toLowerCase();
     app.router.wrappers.push((route, next) =>
       route.auth === 'public' && route.pattern.startsWith('/p/:funnel')
         ? (ctx) => {
@@ -133,12 +143,20 @@ export const cloudSitesModule: Module = {
             const rest = (ctx.path.startsWith(prefix) ? ctx.path.slice(prefix.length) : '') || '/';
             if (sd && hostSafeSlug(f.slug)) return redirect(`https://${f.slug}.${sd}${rest}${ctx.url.search}`, 301);
             if (f.domain && verified(f.domain, f.location_id)) return redirect(`https://${f.domain}${rest}${ctx.url.search}`, 301);
-            const r = html(messagePage('Nicht hier', 'Diese Website ist nur über ihre eigene Adresse erreichbar.'), 404);
+            const r = html(publicLang(app, f.location_id) === 'ar' ? messagePage('الموقع مش هنا', 'الموقع ده بيفتح على العنوان بتاعه بس.', 'ar') : messagePage('Nicht hier', 'Diese Website ist nur über ihre eigene Adresse erreichbar.'), 404);
             r.headers['x-robots-tag'] = 'noindex';
             return r;
           }
         : next,
     );
+
+    // The address the funnel builder shows for a customer site: its verified domain, else its sites-domain host.
+    app.services.siteBaseUrl = (f: { slug: string; location_id: string; domain?: string | null }) => {
+      if (!f?.location_id || !isTenant(f.location_id)) return '';
+      if (f.domain && verified(f.domain, f.location_id)) return `https://${f.domain}`;
+      const sd = sitesDomain();
+      return sd && hostSafeSlug(f.slug) ? `https://${f.slug}.${sd}` : '';
+    };
 
     // Certificates: no unverified customer domain; every customer site's sites-domain host.
     const prevWanted = app.services.wantedDomains as (() => { domain: string; kind: string; alias?: string; location_id?: string; name?: string }[]) | undefined;

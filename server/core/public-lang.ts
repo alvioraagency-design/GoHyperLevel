@@ -28,6 +28,11 @@ export function publicLang(app: App, locationId: string | null | undefined, expl
   const env = normLang(process.env.PGHL_PUBLIC_LANG);
   if (env) return env;
   if (loc?.timezone && ARAB_TZ.has(loc.timezone)) return 'ar';
+  // A page with no sub-account (an unknown site address): the operator's first sub-account decides.
+  if (!locationId) {
+    const first = app.db.get<{ timezone: string }>('SELECT timezone FROM locations ORDER BY created_at LIMIT 1');
+    if (first?.timezone && ARAB_TZ.has(first.timezone)) return 'ar';
+  }
   return 'de';
 }
 
