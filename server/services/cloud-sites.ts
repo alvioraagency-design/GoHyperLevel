@@ -5,10 +5,28 @@ import { createHmac } from 'node:crypto';
  * the separate sites domain, and the TXT record that proves a customer owns the custom domain of a site.
  */
 
-/** PGHL_CLOUD_SITES_DOMAIN: a registrable domain of its own (not under the login domain), e.g. `example-sites.net`. */
-export function sitesDomain(env: NodeJS.ProcessEnv = process.env): string {
-  const d = String(env.PGHL_CLOUD_SITES_DOMAIN ?? '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/[/:].*$/, '').replace(/\.$/, '');
+const cleanDomain = (v: string) => {
+  const d = v.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/[/:].*$/, '').replace(/\.$/, '');
   return /^(?=.{4,200}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/.test(d) ? d : '';
+};
+
+/**
+ * PGHL_CLOUD_SITES_DOMAIN: a registrable domain of its own (not under the login domain), e.g. `example-sites.net`. Several may be
+ * given, comma-separated: every one serves the sites, the first is the address the builder shows and redirects go to.
+ */
+export function sitesDomains(env: NodeJS.ProcessEnv = process.env): string[] {
+  return [...new Set(String(env.PGHL_CLOUD_SITES_DOMAIN ?? '').split(',').map(cleanDomain).filter(Boolean))];
+}
+
+/** The main sites domain (the first of PGHL_CLOUD_SITES_DOMAIN), '' when none. */
+export function sitesDomain(env: NodeJS.ProcessEnv = process.env): string {
+  return sitesDomains(env)[0] ?? '';
+}
+
+/** The sites domain a host belongs to and the slug it names, if any. */
+export function sitesHost(host: string, env: NodeJS.ProcessEnv = process.env): { domain: string; slug: string | undefined } | undefined {
+  const domain = sitesDomains(env).find((d) => host === d || host.endsWith(`.${d}`));
+  return domain ? { domain, slug: slugOfSitesHost(host, domain) } : undefined;
 }
 
 /** `shop.example-sites.net` → `shop` (one label only); undefined for any other host. */

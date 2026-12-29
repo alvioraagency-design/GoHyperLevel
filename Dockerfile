@@ -32,6 +32,7 @@ ENV NODE_ENV=production \
     PGHL_CLOUD_APPROVAL=1 \
     PGHL_SERVER_IP=62.171.149.190 \
     PGHL_BEHIND_PROXY=1 \
+    PGHL_CLOUD_SITES_DOMAIN=sites.abnoubmarketer.com \
     PORT=4700
 WORKDIR /app
 # The app runs as the image's unprivileged "node" user (uid 1000). docker-start.mjs starts as root only to

@@ -4,7 +4,7 @@ import { domainAlias, normalizeDomain } from '../core/domains.js';
 import { html, notFound, redirect, type Ctx } from '../core/http.js';
 import { now } from '../core/util.js';
 import { messagePage } from '../core/page.js';
-import { hostSafeSlug, sitesDomain, slugOfSitesHost, txtHas, verifyRecordName, verifyToken } from '../services/cloud-sites.js';
+import { hostSafeSlug, sitesDomain, sitesDomains, sitesHost, txtHas, verifyRecordName, verifyToken } from '../services/cloud-sites.js';
 import { cloudEnabled, tenantOfLocation } from './cloud.js';
 import { publicLang } from '../core/public-lang.js';
 
@@ -100,9 +100,9 @@ export const cloudSitesModule: Module = {
     const hostOf = (ctx: Ctx) => String(ctx.req.headers.host ?? '').split(':')[0].toLowerCase();
     // --- 1 + 2: hosts ------------------------------------------------------------------------------------------------
     app.rewrites.unshift((host, path) => {
-      const sd = sitesDomain();
-      if (sd && (host === sd || host.endsWith(`.${sd}`))) {
-        const slug = slugOfSitesHost(host, sd);
+      const sh = sitesHost(host);
+      if (sh) {
+        const slug = sh.slug;
         const f = slug ? db.get<{ slug: string; location_id: string }>('SELECT slug, location_id FROM funnels WHERE slug = ?', slug) : undefined;
         if (!f || !isTenant(f.location_id)) return '/_site/unknown';
         if (path.startsWith('/api/') || path.startsWith('/p/') || PASS.test(path)) return path;
@@ -137,7 +137,7 @@ export const cloudSitesModule: Module = {
             const host = hostOf(ctx);
             const sd = sitesDomain();
             const own = !!f.domain && (host === f.domain || host === domainAlias(f.domain));
-            if (own || (sd && slugOfSitesHost(host, sd) === f.slug)) return next(ctx);
+            if (own || sitesHost(host)?.slug === f.slug) return next(ctx);
             // Anywhere else – the app's address, the cloud domain, a login domain, another customer's host: never here.
             const prefix = `/p/${f.slug}`;
             const rest = (ctx.path.startsWith(prefix) ? ctx.path.slice(prefix.length) : '') || '/';
@@ -162,8 +162,8 @@ export const cloudSitesModule: Module = {
     const prevWanted = app.services.wantedDomains as (() => { domain: string; kind: string; alias?: string; location_id?: string; name?: string }[]) | undefined;
     app.services.wantedDomains = () => {
       const list = (prevWanted?.() ?? []).filter((d) => !(d.kind === 'funnel' && d.location_id && isTenant(d.location_id) && !verified(d.domain, d.location_id)));
-      const sd = sitesDomain();
-      if (sd) for (const f of db.all<{ slug: string; location_id: string; name: string }>('SELECT f.slug, f.location_id, f.name FROM funnels f JOIN cloud_locations c ON c.location_id = f.location_id')) if (hostSafeSlug(f.slug)) list.push({ domain: `${f.slug}.${sd}`, kind: 'site', location_id: f.location_id, name: f.name });
+      const all = sitesDomains();
+      if (all.length) for (const f of db.all<{ slug: string; location_id: string; name: string }>('SELECT f.slug, f.location_id, f.name FROM funnels f JOIN cloud_locations c ON c.location_id = f.location_id')) if (hostSafeSlug(f.slug)) for (const d of all) list.push({ domain: `${f.slug}.${d}`, kind: 'site', location_id: f.location_id, name: f.name });
       return list;
     };
     // The site settings show what to do while a domain waits.

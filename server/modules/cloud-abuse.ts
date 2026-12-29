@@ -5,7 +5,7 @@ import { trimHits } from '../core/limits.js';
 import { id, now, sha256 } from '../core/util.js';
 import { CATEGORIES, cleanReport, pauseReason, REPORT_STATUS, reportForm, WINDOW } from '../services/cloud-abuse.js';
 import { messagePage } from '../services/cloud-pages.js';
-import { sitesDomain, slugOfSitesHost } from '../services/cloud-sites.js';
+import { sitesHost } from '../services/cloud-sites.js';
 import { formToken, formTokenOk, pageCtx, servePage } from './cloud-pages.js';
 import { cloudEnabled, cloudSettings, cloudSupport, logCloudEvent, sendCloudMail, tenantById, tenantLocationIds, tenantOfLocation, tenantOfUser, type Tenant } from './cloud.js';
 
@@ -226,7 +226,7 @@ export const cloudAbuseModule: Module = {
       const loc = (lid: string | undefined) => (lid ? tenantOfLocation(app, lid)?.id : undefined);
       const p = /^\/p\/([^/]+)/.exec(u.pathname)?.[1];
       const f = /^\/f\/([^/]+)/.exec(u.pathname)?.[1];
-      const sitesSlug = slugOfSitesHost(host, sitesDomain());
+      const sitesSlug = sitesHost(host)?.slug;
       const cd = cloudSettings(app).cloud_domain;
       return (
         loc(f ? db.get<{ location_id: string }>('SELECT location_id FROM forms WHERE id = ?', f)?.location_id : undefined) ??
