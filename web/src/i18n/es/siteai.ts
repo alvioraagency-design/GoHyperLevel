@@ -202,4 +202,5 @@ export default {
   'Wissen:': 'Conocimiento:',
   'Modell:': 'Modelo:',
   'Zeitplan (gespeichert, aber ausgeschaltet):': 'Programación (guardada, pero desactivada):',
+  "Arabisch": "Árabe",
 } satisfies Catalog;

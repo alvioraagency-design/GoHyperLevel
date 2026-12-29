@@ -114,10 +114,10 @@
   }, true);
 
   // --- the toolbar on the selected element: up, down, duplicate, delete, whole section, new section below -------------------
-  var labels = { up: 'Up', down: 'Down', dup: 'Duplicate', del: 'Delete', parent: 'Section', add: 'Add section', drop: 'Drop here' };
+  var labels = { up: 'Up', down: 'Down', dup: 'Duplicate', del: 'Delete', parent: 'Section', add: 'Add section', ai: 'AI', drop: 'Drop here' };
   var bar = document.createElement('div');
   bar.id = 'pk-bar';
-  var ACTS = [['up', '\u2191'], ['down', '\u2193'], ['dup', '\u29C9'], ['parent', '\u25A2'], ['add', '+'], ['del', '\u2715']];
+  var ACTS = [['up', '\u2191'], ['down', '\u2193'], ['dup', '\u29C9'], ['parent', '\u25A2'], ['add', '+'], ['ai', '\u2728'], ['del', '\u2715']];
   ACTS.forEach(function (a) {
     var b = document.createElement('button');
     b.type = 'button';

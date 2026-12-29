@@ -198,5 +198,6 @@ export default {
   "Schritte:": "الخطوات:",
   "Wissen:": "المعرفة:",
   "Modell:": "الموديل:",
-  "Zeitplan (gespeichert, aber ausgeschaltet):": "الجدولة (متحفظة، بس مقفولة):"
+  "Zeitplan (gespeichert, aber ausgeschaltet):": "الجدولة (متحفظة، بس مقفولة):",
+  "Arabisch": "عربي",
 } satisfies Catalog;

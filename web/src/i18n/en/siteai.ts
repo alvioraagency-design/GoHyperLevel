@@ -202,4 +202,5 @@ export default {
   'Wissen:': 'Knowledge:',
   'Modell:': 'Model:',
   'Zeitplan (gespeichert, aber ausgeschaltet):': 'Schedule (saved, but switched off):',
+  "Arabisch": "Arabic",
 } satisfies Catalog;

@@ -237,7 +237,7 @@ function FxPanel({ node, patch, kind }: { node: Block; patch: (p: Patch) => void
         </Field>
       </div>
       <Field label={t('Eigenes CSS (nur Eigenschaften, z. B. border: 2px dashed red;)')}>
-        <textarea rows={3} dir="ltr" value={fx.css ?? ''} onChange={(e) => setFx({ css: e.target.value || undefined })} placeholder="box-shadow: 0 10px 30px rgba(0,0,0,.15);" />
+        <textarea rows={3} dir="ltr" value={fx.css ?? ''} onChange={(e) => setFx({ css: e.target.value || undefined })} placeholder={"box-shadow: 0 10px 30px rgba(0,0,0,.15);" /* i18n-ignore – CSS */} />
       </Field>
     </details>
   );

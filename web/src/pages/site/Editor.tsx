@@ -4,6 +4,7 @@ import { api } from '../../api';
 import { QrButton } from '../../QrCode';
 import { Check, Field, Input, Modal, Select, Tabs, Textarea, act, confirmAsk, toast, useLoad } from '../../ui';
 import { DraftCheck } from './A11y';
+import { conversionCheck } from './convert';
 import { BLOCKS, BLOCK_TYPES, GROUPS } from './blocks';
 import { SiteCtx, type SiteData } from './Fields';
 import { Inspector } from './Inspector';
@@ -214,7 +215,7 @@ export function SiteEditor({ page, funnel, onSaved, endpoints, extra, component,
     window.addEventListener('message', on);
     return () => window.removeEventListener('message', on);
   }, []);
-  const toolbarLabels = () => ({ up: t('Nach oben'), down: t('Nach unten'), dup: t('Duplizieren'), del: t('Entfernen'), parent: t('Ganzen Abschnitt wählen'), add: t('Abschnitt darunter einfügen'), drop: t('Hier ablegen') });
+  const toolbarLabels = () => ({ up: t('Nach oben'), down: t('Nach unten'), dup: t('Duplizieren'), del: t('Entfernen'), parent: t('Ganzen Abschnitt wählen'), add: t('Abschnitt darunter einfügen'), ai: t('Mit KI umschreiben'), drop: t('Hier ablegen') });
   useEffect(() => {
     frame.current?.contentWindow?.postMessage({ pghl: 'sel', id: selId ?? null, scroll: !fromPage.current, labels: toolbarLabels() }, '*');
     if (fromPage.current && selId) requestAnimationFrame(() => inspectorRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
@@ -481,6 +482,10 @@ export function SiteEditor({ page, funnel, onSaved, endpoints, extra, component,
       } else if (d.act === 'add') {
         const top = topOf(d.id);
         if (top) addSection([12], { container: { kind: 'root' }, index: top.index + 1 });
+      } else if (d.act === 'ai') {
+        if (component || endpoints) return toast(t('Die KI arbeitet auf der Seite selbst – öffne dafür die Seite.'));
+        setSelId(d.id);
+        setAi(true);
       }
     } else if (d.pghl === 'drop' && (d.where === 'before' || d.where === 'after')) dropAt(d.id, d.where);
   };
@@ -643,7 +648,7 @@ export function SiteEditor({ page, funnel, onSaved, endpoints, extra, component,
 
           {!component && (
             <div className="card" data-tour="page-seo">
-              <Tabs tabs={[['seo', 'SEO'], ['layout', t('Seiten-Layout')], ['a11y', t('Prüfen')]]} value={pageTab} onChange={setPageTab} />
+              <Tabs tabs={[['seo', 'SEO'], ['layout', t('Seiten-Layout')], ['conv', t('Conversion-Check')], ['a11y', t('Prüfen')]]} value={pageTab} onChange={setPageTab} />
               {pageTab === 'seo' && (
                 <>
                   <Field label={t('Seitentitel')}>
@@ -662,6 +667,7 @@ export function SiteEditor({ page, funnel, onSaved, endpoints, extra, component,
                 <PageLayoutCard layout={layout} setLayout={(l) => (setLayout(l), setDirty(true))} page={page} funnel={funnel} languages={design.data?.languages} onTranslated={onSaved} />
               )}
               {pageTab === 'layout' && endpoints && <p className="muted small">{t('Die Variante übernimmt das Seiten-Layout der Originalseite.')}</p>}
+              {pageTab === 'conv' && <ConvCheck blocks={blocks} forms={forms.data ?? []} onPick={(id) => setSelId(id)} />}
               {pageTab === 'a11y' &&
                 (endpoints ? (
                   <p className="muted small">{t('Prüfe die Originalseite oder den ganzen Auftritt unter „Barrierefreiheit“.')}</p>
@@ -825,5 +831,41 @@ function Versions({ pageId, onClose, onLoad }: { pageId: string; onClose: () => 
         </div>
       )}
     </Modal>
+  );
+}
+
+/** Conversion check of the draft (no server, no AI): updates as you edit; a click jumps to the block. */
+function ConvCheck({ blocks, forms, onPick }: { blocks: Block[]; forms: any[]; onPick: (id: string) => void }) {
+  const t = useT('sites');
+  const r = useMemo(() => conversionCheck(blocks, forms), [blocks, forms]);
+  const tone = r.score >= 80 ? 'good' : r.score >= 55 ? 'mid' : 'bad';
+  const word = { error: t('Kostet Anfragen'), warning: t('Verbessern'), info: t('Tipp') } as const;
+  return (
+    <div className="conv">
+      <div className={`conv-score ${tone}`}>
+        <b>{r.score}</b>
+        <span>{t('von 100 – wie gut die Seite Besucher zu Anfragen macht')}</span>
+      </div>
+      {!r.issues.length ? (
+        <p className="a11y-ok small">{t('Alles Wichtige ist da.')}</p>
+      ) : (
+        <ul className="a11y-list">
+          {r.issues.map((i, k) => (
+            <li key={k} className={`lv-${i.level}`}>
+              <div className="a11y-head">
+                <span className={`conv-tag ${i.level}`}>{word[i.level]}</span>
+                <span className="a11y-msg">{i.msg}</span>
+              </div>
+              <p className="small a11y-hint">{i.hint}</p>
+              {i.block && (
+                <button className="btn small secondary" onClick={() => onPick(i.block!)}>
+                  {t('Zum Block springen')}
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

@@ -40,7 +40,7 @@ export function SiteAiPanel({ page, blocks, selId, onApply, onClose }: { page: a
   const section = useMemo(() => sectionOf(blocks, selId), [blocks, selId]);
   const [scope, setScope] = useState<'section' | 'page'>(section ? 'section' : 'page');
   const [address, setAddress] = useState('du');
-  const [language, setLanguage] = useState<string>(page.layout?.lang === 'en' || page.layout?.lang === 'es' ? page.layout.lang : 'de');
+  const [language, setLanguage] = useState<string>(['en', 'es', 'ar'].includes(page.layout?.lang) ? page.layout.lang : document.documentElement.lang === 'ar' ? 'ar' : 'de');
   const [tone, setTone] = useState('freundlich');
   const [text, setText] = useState('');
   const [busy, setBusy] = useState('');
@@ -79,7 +79,7 @@ export function SiteAiPanel({ page, blocks, selId, onApply, onClose }: { page: a
   }, [msgs.length, busy, proposal]);
 
   // the page languages the AI writes in (the server says which); one it does not know (yet) falls back to German
-  const languageTitles: Record<string, string> = { de: t('Deutsch'), en: t('Englisch'), es: t('Spanisch') };
+  const languageTitles: Record<string, string> = { de: t('Deutsch'), en: t('Englisch'), es: t('Spanisch'), ar: t('Arabisch') };
   const languages = (status.data?.options.languages ?? ['de', 'en']).filter((l) => languageTitles[l]);
   const lang = languages.includes(language) ? language : 'de';
   const brief = { address, language: lang, tone };
