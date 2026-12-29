@@ -11,6 +11,31 @@ import type { Cmd } from './canvas-path.js';
 import type { Prim } from './canvas-render.js';
 import { textWidth } from './canvas-text.js';
 
+/**
+ * A TrueType font for the text the base fonts can't print (Arabic, …), with its shaping (contextual forms, visual order):
+ * registered by the server (services/pdf-unicode-font.ts). Without one such text prints as "?" like before.
+ */
+export interface UnicodeFont {
+  name: string;
+  data: Uint8Array;
+  ascent: number;
+  descent: number;
+  capHeight: number;
+  bbox: [number, number, number, number];
+  glyph(cp: number): number;
+  advance(gid: number): number;
+  /** Logical text → the code points to draw, left to right. */
+  prepare(text: string): string;
+  /** The font file already deflated (the server does it once), so each PDF carries it compressed. */
+  deflated?: Uint8Array;
+}
+let uniFonts: { regular: UnicodeFont; bold?: UnicodeFont } | null = null;
+export function setPdfUnicodeFont(f: { regular: UnicodeFont; bold?: UnicodeFont } | null) {
+  uniFonts = f;
+}
+const NEEDS_UNI = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]/;
+
+
 export type PdfImage =
   | { kind: 'jpeg'; data: Uint8Array; w: number; h: number; gray?: boolean }
   /** zlib-deflated 8-bit RGB rows (no PNG filter bytes) and optional deflated 8-bit alpha. */
@@ -50,6 +75,14 @@ function winAnsi(s: string): string {
   return out;
 }
 
+/** A text string for the document info: WinAnsi when it fits, else UTF-16BE (so an Arabic title is not "????"). */
+function pdfText(s: string): string {
+  if (!NEEDS_UNI.test(s)) return `(${winAnsi(s)})`;
+  let hex = 'FEFF';
+  for (let i = 0; i < s.length; i++) hex += s.charCodeAt(i).toString(16).padStart(4, '0').toUpperCase();
+  return `<${hex}>`;
+}
+
 const FONT_NAMES = ['Helvetica', 'Helvetica-Bold', 'Helvetica-Oblique', 'Helvetica-BoldOblique', 'Times-Roman', 'Times-Bold', 'Times-Italic', 'Times-BoldItalic', 'Courier', 'Courier-Bold', 'Courier-Oblique', 'Courier-BoldOblique'];
 function fontIndex(font: string, bold?: boolean, italic?: boolean): number {
   const base = font === 'serif' ? 4 : font === 'mono' ? 8 : 0;
@@ -60,6 +93,8 @@ interface Res {
   alphas: Map<string, string>;
   images: Map<string, string>;
   fonts: Set<number>;
+  /** Embedded fonts in use (0 regular, 1 bold): glyph → the text it stands for (ToUnicode). */
+  uni: Map<number, Map<number, string>>;
 }
 
 function pathOps(cmds: Cmd[]): string {
@@ -140,6 +175,20 @@ function primOps(p: Prim, res: Res, opacity: number, images: Map<string, PdfImag
         const w = textWidth(line, p.size, p.bold, p.font === 'mono' ? 'mono' : 'sans');
         const x = p.anchor === 'middle' ? p.x - w / 2 : p.anchor === 'end' ? p.x - w : p.x;
         // the page is flipped (y down) – flip the text back
+        const uf = uniFonts && p.font !== 'mono' && NEEDS_UNI.test(line) ? (p.bold && uniFonts.bold ? 1 : 0) : -1;
+        if (uf >= 0) {
+          const font = uf === 1 ? uniFonts!.bold! : uniFonts!.regular;
+          const used = res.uni.get(uf) ?? new Map<number, string>();
+          res.uni.set(uf, used);
+          let hex = '';
+          for (const ch of font.prepare(line)) {
+            const g = font.glyph(ch.codePointAt(0)!);
+            if (!used.has(g)) used.set(g, ch);
+            hex += g.toString(16).padStart(4, '0');
+          }
+          s += `/U${uf} ${f(p.size)} Tf\n1 0 0 -1 ${f(x)} ${f(p.y + base + i * p.lh)} Tm\n<${hex}> Tj\n/F${fi} ${f(p.size)} Tf\n`;
+          return;
+        }
         s += `1 0 0 -1 ${f(x)} ${f(p.y + base + i * p.lh)} Tm\n(${winAnsi(line)}) Tj\n`;
       });
       return `${s}ET\nQ\n`;
@@ -175,26 +224,47 @@ function primOps(p: Prim, res: Res, opacity: number, images: Map<string, PdfImag
 /** A complete PDF document (one page per entry). */
 export function buildPdf(pages: PdfPage[], opts: { images?: Map<string, PdfImage>; title?: string } = {}): Uint8Array {
   const images = opts.images ?? new Map<string, PdfImage>();
-  const res: Res = { alphas: new Map(), images: new Map(), fonts: new Set() };
+  const res: Res = { alphas: new Map(), images: new Map(), fonts: new Set(), uni: new Map() };
   const contents = pages.map((pg) => `${f(PT)} 0 0 ${f(-PT)} 0 ${f(pg.height * PT)} cm\n${pg.prims.map((p) => primOps(p, res, 1, images)).join('')}`);
   // objects: 1 catalog, 2 pages, 3 info, then fonts, gstates, images, page+content pairs
   const objs: (string | Uint8Array[])[] = [];
   const add = (o: string | Uint8Array[]) => (objs.push(o), objs.length);
   add('');
   add('');
-  add(`<< /Producer (HyperLevel Canvas) /Title (${winAnsi(opts.title ?? 'Canvas')}) >>`);
+  add(`<< /Producer (HyperLevel Canvas) /Title ${pdfText(opts.title ?? 'Canvas')} >>`);
   const fontObj = new Map<number, number>();
   for (const fi of res.fonts) fontObj.set(fi, add(`<< /Type /Font /Subtype /Type1 /BaseFont /${FONT_NAMES[fi]} /Encoding /WinAnsiEncoding >>`));
-  const gsObj = new Map<string, number>();
-  for (const [key, name] of res.alphas) {
-    const [fa, sa] = key.split('/');
-    gsObj.set(name, add(`<< /Type /ExtGState /ca ${fa} /CA ${sa} >>`));
-  }
   const latin = (s: string) => {
     const b = new Uint8Array(s.length);
     for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i) & 0xff;
     return b;
   };
+  // embedded TrueType fonts (Type0 / CIDFontType2, Identity-H, glyph ids as CIDs), with ToUnicode for copying and search
+  const uniObj = new Map<number, number>();
+  for (const [uf, used] of [...res.uni].sort((a, b) => a[0] - b[0])) {
+    const font = uf === 1 ? uniFonts!.bold! : uniFonts!.regular;
+    const file = font.deflated
+      ? add([latin(`<< /Length ${font.deflated.length} /Length1 ${font.data.length} /Filter /FlateDecode >>\nstream\n`), font.deflated, latin('\nendstream')])
+      : add([latin(`<< /Length ${font.data.length} /Length1 ${font.data.length} >>\nstream\n`), font.data, latin('\nendstream')]);
+    const tag = uf === 1 ? 'PGHLAB' : 'PGHLAR';
+    const desc = add(`<< /Type /FontDescriptor /FontName /${tag}+${font.name} /Flags 32 /FontBBox [${font.bbox.join(' ')}] /ItalicAngle 0 /Ascent ${font.ascent} /Descent ${font.descent} /CapHeight ${font.capHeight} /StemV 80 /FontFile2 ${file} 0 R >>`);
+    const gids = [...used.keys()].sort((a, b) => a - b);
+    const widths = gids.map((g) => `${g} [${font.advance(g)}]`).join(' ');
+    const cid = add(`<< /Type /Font /Subtype /CIDFontType2 /BaseFont /${tag}+${font.name} /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor ${desc} 0 R /CIDToGIDMap /Identity /DW 500 /W [${widths}] >>`);
+    const hex4 = (n: number) => n.toString(16).padStart(4, '0');
+    const utf16 = (s: string) => [...s].map((c) => { const cp = c.codePointAt(0)!; return cp > 0xffff ? hex4(0xd800 + ((cp - 0x10000) >> 10)) + hex4(0xdc00 + ((cp - 0x10000) & 0x3ff)) : hex4(cp); }).join('');
+    const bf = gids.map((g) => `<${hex4(g)}> <${utf16(used.get(g)!)}>`);
+    const chunks: string[] = [];
+    for (let i = 0; i < bf.length; i += 100) chunks.push(`${Math.min(100, bf.length - i)} beginbfchar\n${bf.slice(i, i + 100).join('\n')}\nendbfchar`);
+    const cmap = `/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n${chunks.join('\n')}\nendcmap\nCMapName currentdict /CMap defineresource pop\nend\nend`;
+    const tu = add([latin(`<< /Length ${cmap.length} >>\nstream\n`), latin(cmap), latin('\nendstream')]);
+    uniObj.set(uf, add(`<< /Type /Font /Subtype /Type0 /BaseFont /${tag}+${font.name} /Encoding /Identity-H /DescendantFonts [${cid} 0 R] /ToUnicode ${tu} 0 R >>`));
+  }
+  const gsObj = new Map<string, number>();
+  for (const [key, name] of res.alphas) {
+    const [fa, sa] = key.split('/');
+    gsObj.set(name, add(`<< /Type /ExtGState /ca ${fa} /CA ${sa} >>`));
+  }
   const imgObj = new Map<string, number>();
   for (const [src, name] of res.images) {
     const img = images.get(src)!;
@@ -209,7 +279,7 @@ export function buildPdf(pages: PdfPage[], opts: { images?: Map<string, PdfImage
       imgObj.set(name, add([latin(`<< /Type /XObject /Subtype /Image /Width ${img.w} /Height ${img.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode${smask} /Length ${img.rgb.length} >>\nstream\n`), img.rgb, latin('\nendstream')]));
     }
   }
-  const resources = `<< /Font << ${[...fontObj].map(([fi, o]) => `/F${fi} ${o} 0 R`).join(' ')} >> /ExtGState << ${[...gsObj].map(([n, o]) => `/${n} ${o} 0 R`).join(' ')} >> /XObject << ${[...imgObj].map(([n, o]) => `/${n} ${o} 0 R`).join(' ')} >> >>`;
+  const resources = `<< /Font << ${[...fontObj].map(([fi, o]) => `/F${fi} ${o} 0 R`).join(' ')}${[...uniObj].map(([uf, o]) => ` /U${uf} ${o} 0 R`).join('')} >> /ExtGState << ${[...gsObj].map(([n, o]) => `/${n} ${o} 0 R`).join(' ')} >> /XObject << ${[...imgObj].map(([n, o]) => `/${n} ${o} 0 R`).join(' ')} >> >>`;
   const pageIds: number[] = [];
   pages.forEach((pg, i) => {
     const body = latin(contents[i]);

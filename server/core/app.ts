@@ -28,6 +28,8 @@ import { sha256 } from './util.js';
 import { errorText } from '../i18n/errors-en.js';
 import { errorTextEs } from '../i18n/errors-es.js';
 import { errorTextAr } from '../i18n/errors-ar.js';
+// Arabic in server-side PDFs (embedded Tajawal, shaped): registers itself on load.
+import '../services/pdf-unicode-font.js';
 import { dataText, requestLang, type DataLang } from '../i18n/data.js';
 import { AI_PROBLEM_TEXTS } from '../i18n/data/status.js';
 

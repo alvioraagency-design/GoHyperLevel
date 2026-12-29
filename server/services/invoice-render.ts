@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { publicLang } from '../core/public-lang.js';
 import { join } from 'node:path';
 import type { App } from '../core/app.js';
 import { HttpError } from '../core/http.js';
@@ -58,14 +59,18 @@ export interface PdfOut {
 export function invoicePdfOf(app: App, inv: Inv): PdfOut {
   const doc = docOf(app, inv);
   const draft = !inv.finalised_at && inv.kind !== 'estimate' && isDraftNumber(inv.number);
+  const ar = publicLang(app, inv.location_id) === 'ar';
+  const stamp = statusStamp(app, inv);
   const pdf = invoicePdf(doc, {
     logo: logoOf(app, inv.location_id),
     draft,
-    status: statusStamp(app, inv),
+    lang: ar ? 'ar' : 'de',
+    status: stamp && ar ? { ...stamp, text: stamp.text.replace(/^Bezahlt am (\d{2})\.(\d{2})\.(\d{4})/, 'مدفوعة يوم $1/$2/$3').replace(/^Bezahlt$/, 'مدفوعة').replace(/^Gutgeschrieben$/, 'اتسوّت').replace(/^Storniert$/, 'ملغية') } : stamp,
     url: inv.kind === 'estimate' || inv.status === 'draft' ? undefined : `${app.baseUrl()}/i/${inv.public_token}`,
     open_cents: inv.kind === 'invoice' ? openCents(inv) : undefined,
   });
-  return { pdf, filename: pdfFilename(doc), doc };
+  // Arabic accounts: a plain Latin file name (every mail program and browser keeps it), e.g. Invoice-INV-1001.pdf
+  return { pdf, filename: ar ? `${doc.kind === 'estimate' ? 'Quote' : doc.kind === 'credit_note' ? 'Credit-note' : 'Invoice'}-${(doc.number || 'Draft').replace(/[^A-Za-z0-9._-]/g, '_')}.pdf` : pdfFilename(doc), doc };
 }
 
 export interface EInvoiceOut {

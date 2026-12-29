@@ -46,7 +46,21 @@ export function charWidth(ch: string, bold = false, font: FontKey = 'sans'): num
 }
 
 /** Width of a single line in px. */
+/**
+ * Width of text in scripts the built-in metrics don't know (Arabic, …), in 1/1000 em, measured with the font the PDF embeds
+ * for them (set by the server: services/pdf-unicode-font.ts). Returns null to fall back to the built-in widths.
+ */
+let complexWidth: ((s: string, bold: boolean) => number | null) | null = null;
+export function setComplexTextWidth(fn: ((s: string, bold: boolean) => number | null) | null) {
+  complexWidth = fn;
+}
+const COMPLEX = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]/;
+
 export function textWidth(s: string, size: number, bold = false, font: FontKey = 'sans'): number {
+  if (complexWidth && font !== 'mono' && COMPLEX.test(s)) {
+    const cw = complexWidth(s, bold);
+    if (cw !== null) return (cw / 1000) * size;
+  }
   let w = 0;
   for (const ch of s) w += charWidth(ch, bold, font);
   return (w / 1000) * size;
