@@ -2,7 +2,6 @@ import type { App } from '../core/app.js';
 import { bad, notFound, str } from '../core/http.js';
 import { id as newId, now } from '../core/util.js';
 import {
-  DEFAULT_STATUSES,
   defaultStatusesFor,
   FIELD_TYPES,
   PROJECT_STATES,
