@@ -376,6 +376,7 @@ export function Inspector(p: InspectorProps) {
           <Field label={t('Hintergrund-Video (Link zu einer .mp4-Datei)')} hint={t('Läuft stumm in Schleife hinter dem Abschnitt; das Hintergrundbild ist das Vorschaubild.')}>
             <Input value={node.bg_video ?? ''} onChange={(v) => set({ bg_video: v.trim() || undefined })} placeholder="https://…/video.mp4" />
           </Field>
+          <PopupField node={node} patch={set} />
           <FxPanel node={node} patch={set} kind={kind} />
         </>
       );
@@ -501,5 +502,59 @@ export function Inspector(p: InspectorProps) {
       <Tabs tabs={[['content', t('Inhalt')], ...(kind === 'block' && spec?.plain && node.type !== 'spacer' ? [] : [['style', t('Stil')] as [string, string]]), ['responsive', t('Geräte')]]} value={tab} onChange={setTab} />
       <div className="insp-body">{tab === 'content' ? content : tab === 'style' ? style : responsive}</div>
     </div>
+  );
+}
+
+/** A section as a popup: when it opens (leaving the page, after a delay, after scrolling, or a link to #anchor) and how often. */
+function PopupField({ node, patch }: { node: Block; patch: (p: Partial<Block>) => void }) {
+  const t = useT('sites');
+  const pop = node.popup && typeof node.popup === 'object' ? node.popup : null;
+  const set = (p: Record<string, unknown>) => patch({ popup: { ...(pop ?? { trigger: 'exit', once: 'session' }), ...p } });
+  return (
+    <details className="fx-panel" open={!!pop}>
+      <summary>{t('Als Popup zeigen')}</summary>
+      <Check label={t('Dieser Abschnitt erscheint als Popup statt auf der Seite')} checked={!!pop} onChange={(on) => patch({ popup: on ? { trigger: 'exit', once: 'session' } : undefined })} />
+      {pop && (
+        <>
+          <Field label={t('Wann öffnet es?')}>
+            <Select
+              value={pop.trigger ?? 'exit'}
+              onChange={(v) => set({ trigger: v })}
+              options={[
+                ['exit', t('Wenn der Besucher die Seite verlassen will')],
+                ['delay', t('Nach einigen Sekunden')],
+                ['scroll', t('Nach dem Scrollen')],
+                ['click', t('Bei Klick auf einen Link oder Button')],
+              ]}
+            />
+          </Field>
+          {pop.trigger === 'delay' && (
+            <Field label={t('Sekunden')}>
+              <Input type="number" value={String(pop.delay ?? 8)} onChange={(v) => set({ delay: Number(v) || 0 })} />
+            </Field>
+          )}
+          {pop.trigger === 'scroll' && (
+            <Field label={t('Prozent der Seite')}>
+              <Input type="number" value={String(pop.scroll ?? 50)} onChange={(v) => set({ scroll: Number(v) || 50 })} />
+            </Field>
+          )}
+          {pop.trigger === 'click' && <p className="muted small">{t('Gib dem Abschnitt einen Anker (z. B. angebot) und verlinke einen Button auf #angebot.')}</p>}
+          <Field label={t('Wie oft?')}>
+            <Select
+              value={pop.once ?? 'session'}
+              onChange={(v) => set({ once: v })}
+              options={[
+                ['session', t('Einmal pro Besuch')],
+                ['day', t('Einmal am Tag')],
+                ['always', t('Jedes Mal')],
+              ]}
+            />
+          </Field>
+          <Field label={t('Breite (px)')}>
+            <Input type="number" value={String(pop.width ?? 560)} onChange={(v) => set({ width: Number(v) || 560 })} />
+          </Field>
+        </>
+      )}
+    </details>
   );
 }

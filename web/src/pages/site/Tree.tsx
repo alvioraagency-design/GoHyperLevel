@@ -5,13 +5,13 @@ import { canDrop, childrenOf, contains, kindOf, labelOf, sectionTitle, type Bloc
 import { useT } from '../../i18n';
 
 /** What is being dragged: a node of the tree, or something from the palette. */
-export type Drag = { what: 'node'; id: string; kind: Kind } | { what: 'block'; type: string } | { what: 'section'; spans: number[] } | { what: 'component'; id: string; name: string; section?: boolean };
+export type Drag = { what: 'node'; id: string; kind: Kind } | { what: 'block'; type: string } | { what: 'section'; spans: number[] } | { what: 'component'; id: string; name: string; section?: boolean } | { what: 'lib'; key: string; section: true };
 
 /** May the dragged thing be dropped into this container? */
 export function accepts(tree: Block[], drag: Drag | null, c: Container): boolean {
   if (!drag) return false;
   if (drag.what === 'node') return canDrop(tree, drag.kind, c, drag.id) && !(c.kind !== 'root' && contains(tree, drag.id, c.id));
-  if (drag.what === 'section' || (drag.what === 'component' && drag.section)) return c.kind === 'root';
+  if (drag.what === 'section' || drag.what === 'lib' || (drag.what === 'component' && drag.section)) return c.kind === 'root';
   return c.kind === 'root' || c.kind === 'col';
 }
 

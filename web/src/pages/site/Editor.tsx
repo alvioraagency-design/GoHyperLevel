@@ -82,6 +82,8 @@ export function SiteEditor({ page, funnel, onSaved, endpoints, extra, component,
   const [editComp, setEditComp] = useState<any>(null);
   const [pageTab, setPageTab] = useState('seo');
   const [ai, setAi] = useState(false);
+  const [versions, setVersions] = useState(false);
+  const library = useLoad(() => (addTab === 'lib' ? api.get<any[]>('/api/site-section-library') : Promise.resolve(null as any)), [addTab === 'lib']);
   const past = useRef<Block[][]>([]);
   const future = useRef<Block[][]>([]);
   const last = useRef({ key: '', at: 0 });
@@ -246,6 +248,13 @@ export function SiteEditor({ page, funnel, onSaved, endpoints, extra, component,
     const s = newSection(spans);
     commit(insert(blocks, pt.container, pt.index, s), { sel: s.id });
   };
+  /** A ready section from the library: a fresh copy (new ids) after the selected section, or at the end. */
+  const addLibrary = (x: any, at?: { container: Container; index: number }) => {
+    if (!x?.section) return;
+    const s = clone(x.section);
+    const pt = at ?? insertionPoint(blocks, selId, 'section');
+    commit(insert(blocks, pt.container, pt.index, s), { sel: s.id });
+  };
   const addComponent = (c: any, at?: { container: Container; index: number }) => {
     const inner = Array.isArray(c.blocks) ? c.blocks : [];
     const section = inner.some((b: Block) => b.type === 'section');
@@ -265,6 +274,7 @@ export function SiteEditor({ page, funnel, onSaved, endpoints, extra, component,
       if (next !== blocks) commit(next, { sel: d.id });
     } else if (d.what === 'block') addBlock(d.type, { container: c, index });
     else if (d.what === 'section') addSection(d.spans, { container: c, index });
+    else if (d.what === 'lib') addLibrary(library.data?.find((x: any) => x.key === d.key), { container: c, index });
     else {
       const comp = site.components.find((x) => x.id === d.id);
       if (comp) addComponent(comp, { container: c, index });
@@ -398,7 +408,7 @@ export function SiteEditor({ page, funnel, onSaved, endpoints, extra, component,
     if (!d) return;
     const hit = find(blocks, targetId);
     if (!hit) return;
-    const sectionish = d.what === 'section' || (d.what === 'component' && d.section) || (d.what === 'node' && find(blocks, d.id)?.node.type === 'section');
+    const sectionish = d.what === 'section' || d.what === 'lib' || (d.what === 'component' && d.section) || (d.what === 'node' && find(blocks, d.id)?.node.type === 'section');
     const off = where === 'after' ? 1 : 0;
     let c: Container;
     let index: number;
@@ -417,6 +427,7 @@ export function SiteEditor({ page, funnel, onSaved, endpoints, extra, component,
       if (next !== blocks) commit(next, { sel: d.id });
     } else if (d.what === 'block') addBlock(d.type, { container: c, index });
     else if (d.what === 'section') addSection(d.spans, { container: c, index });
+    else if (d.what === 'lib') addLibrary(library.data?.find((x: any) => x.key === d.key), { container: c, index });
     else {
       const comp = site.components.find((x) => x.id === d.id);
       if (comp) addComponent(comp, { container: c, index });
@@ -491,6 +502,11 @@ export function SiteEditor({ page, funnel, onSaved, endpoints, extra, component,
             <button className="icon-btn" onClick={redo} disabled={!future.current.length} aria-label={t('Wiederholen (Strg+Y)')} title={t('Wiederholen (Strg+Y)')}>
               <Icon name="redo" />
             </button>
+            {!component && !endpoints && (
+              <button className="icon-btn" onClick={() => setVersions(true)} aria-label={t('Frühere Versionen')} title={t('Frühere Versionen')}>
+                <Icon name="history" />
+              </button>
+            )}
             {!component && (
               <button className="btn ai" onClick={() => setAi(true)}>
                 <Icon name="ai" size={15} /> {t('KI-Assistent')}
@@ -508,7 +524,7 @@ export function SiteEditor({ page, funnel, onSaved, endpoints, extra, component,
           </div>
 
           <div className="card se-add" data-tour="site-palette">
-            <Tabs tabs={[['blocks', t('Blöcke')], ['sections', t('Abschnitte')], ['comps', site.components.length ? t('Komponenten ({n})', { n: site.components.length }) : t('Komponenten')]]} value={addTab} onChange={setAddTab} />
+            <Tabs tabs={[['blocks', t('Blöcke')], ['sections', t('Abschnitte')], ['lib', t('Fertige Abschnitte')], ['comps', site.components.length ? t('Komponenten ({n})', { n: site.components.length }) : t('Komponenten')]]} value={addTab} onChange={setAddTab} />
             {addTab === 'sections' && (
               <div className="pal-grid">
                 {SECTION_PRESETS.map((p) => (
@@ -519,6 +535,24 @@ export function SiteEditor({ page, funnel, onSaved, endpoints, extra, component,
                 ))}
               </div>
             )}
+            {addTab === 'lib' &&
+              (library.data ? (
+                [...new Set(library.data.map((x: any) => x.group))].map((g) => (
+                  <div key={g as string}>
+                    <p className="pal-group small">{g as string}</p>
+                    <div className="pal-list">
+                      {library.data!.filter((x: any) => x.group === g).map((x: any) => (
+                        <button key={x.key} className="pal row-pal" draggable onDragStart={(e) => (e.dataTransfer.setData('text/plain', x.key), (e.dataTransfer.effectAllowed = 'copy'), setDrag({ what: 'lib', key: x.key, section: true }))} onDragEnd={() => setDrag(null)} onClick={() => addLibrary(x)} title={t('Anklicken oder in die Struktur ziehen')}>
+                          <Icon name="layers" />
+                          <span>{x.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <p className="muted small">{t('Lädt …')}</p>
+              ))}
             {addTab === 'blocks' &&
               GROUPS.map((g) => (
                 <div key={g}>
@@ -660,6 +694,7 @@ export function SiteEditor({ page, funnel, onSaved, endpoints, extra, component,
             <SiteAiPanel page={page} funnel={funnel} blocks={blocks} selId={selId} onApply={(next) => commit(next, { sel: null })} onClose={() => setAi(false)} />
           </Suspense>
         )}
+        {versions && <Versions pageId={page.id} onClose={() => setVersions(false)} onLoad={(b) => (commit(b, { sel: null }), setVersions(false), toast(t('Version geladen. Speichern, um sie zu übernehmen – oder rückgängig machen.')))} />}
         {editComp && (
           <Modal title={t('Komponente „{name}“', { name: editComp.name })} wide onClose={() => (setEditComp(null), components.reload())}>
             <ComponentEditor comp={editComp} funnel={funnel} onSaved={() => components.reload()} onDeleted={() => (detachAll(editComp.id, editComp), setEditComp(null), components.reload())} />
@@ -757,5 +792,38 @@ function PageLayoutCard({ layout, setLayout, page, funnel, languages, onTranslat
       </div>
       {siblings.length > 0 && <p className="muted small">{t('Übersetzungen:')} {siblings.map((p: any) => `${p.name} (${p.layout?.lang})`).join(', ')}</p>}
     </>
+  );
+}
+
+/** Earlier versions of the page (one before each save, the last 30): load one into the editor, then save it or undo. */
+function Versions({ pageId, onClose, onLoad }: { pageId: string; onClose: () => void; onLoad: (blocks: Block[]) => void }) {
+  const t = useT('sites');
+  const list = useLoad(() => api.get<any[]>(`/api/funnel-pages/${pageId}/versions`), [pageId]);
+  const load = async (vid: string) => {
+    const v = await act(() => api.get<any>(`/api/funnel-pages/${pageId}/versions/${vid}`));
+    if (v && Array.isArray(v.blocks)) onLoad(v.blocks);
+  };
+  return (
+    <Modal title={t('Frühere Versionen')} onClose={onClose}>
+      {!list.data ? (
+        <p className="muted">{t('Lädt …')}</p>
+      ) : !list.data.length ? (
+        <p className="muted">{t('Noch keine früheren Versionen. Bei jedem Speichern wird der vorige Stand hier aufgehoben.')}</p>
+      ) : (
+        <div className="pal-list">
+          {list.data.map((v) => (
+            <div key={v.id} className="row-pal ver-row">
+              <span>
+                <b>{new Date(v.created_at).toLocaleString()}</b>
+                <span className="muted small"> · {t('{n} Elemente', { n: v.elements })}{v.user_name ? ` · ${v.user_name}` : ''}</span>
+              </span>
+              <button className="btn secondary small" onClick={() => load(v.id)}>
+                {t('Laden')}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </Modal>
   );
 }

@@ -9,6 +9,7 @@ import { cleanBlocks } from '../services/site-layout.js';
 import { pageUrl, renderPage, renderBlock } from '../services/site-render.js';
 import { miniMarkdown, type Block } from '../services/site-blocks.js';
 import { cleanPageLayout, cleanSiteSettings } from '../services/site-settings.js';
+import { SECTION_LIBRARY } from '../services/site-sections-ar.js';
 
 /**
  * Funnels and websites: the sites, their pages, the public pages (/p/<site>/<page>, custom domains), sitemap.xml and robots.txt.
@@ -85,6 +86,17 @@ export const funnelsModule: Module = {
     ],
     // Site builder 2.0: per-page layout options (header/footer on or off, language, translation group).
     ['002-page-layout', `ALTER TABLE funnel_pages ADD COLUMN layout TEXT NOT NULL DEFAULT '{}';`],
+    // Page versions: what a page looked like before each save (the last 30), to go back to.
+    [
+      '003-page-versions',
+      `CREATE TABLE funnel_page_versions (
+        id TEXT PRIMARY KEY, location_id TEXT NOT NULL REFERENCES locations(id) ON DELETE CASCADE,
+        page_id TEXT NOT NULL REFERENCES funnel_pages(id) ON DELETE CASCADE,
+        blocks TEXT NOT NULL DEFAULT '[]', seo TEXT NOT NULL DEFAULT '{}', layout TEXT NOT NULL DEFAULT '{}',
+        user_name TEXT, created_at TEXT NOT NULL
+      );
+      CREATE INDEX funnel_page_versions_page ON funnel_page_versions(page_id, created_at);`,
+    ],
   ],
   register(app) {
     const { db, router } = app;
@@ -180,9 +192,34 @@ export const funnelsModule: Module = {
       if (ctx.body.blocks !== undefined) patch.blocks = cleanBlocks(ctx.body.blocks);
       if (ctx.body.seo) patch.seo = { ...p.seo, ...ctx.body.seo };
       if (ctx.body.layout !== undefined) patch.layout = cleanPageLayout(ctx.body.layout, p.layout);
+      // The content before this save becomes a version (only when the content changes; the last 30 stay).
+      if (patch.blocks && JSON.stringify(patch.blocks) !== JSON.stringify(p.blocks)) {
+        db.insert('funnel_page_versions', { id: id(), location_id: ctx.locationId, page_id: p.id, blocks: p.blocks ?? [], seo: p.seo ?? {}, layout: p.layout ?? {}, user_name: ctx.user?.name ?? null, created_at: p.updated_at || now() });
+        db.run('DELETE FROM funnel_page_versions WHERE page_id = ? AND id NOT IN (SELECT id FROM funnel_page_versions WHERE page_id = ? ORDER BY created_at DESC LIMIT 30)', p.id, p.id);
+      }
       db.update('funnel_pages', p.id, patch);
       db.run('UPDATE funnels SET updated_at = ? WHERE id = ?', now(), p.funnel_id);
       return parseJson(db.get('SELECT * FROM funnel_pages WHERE id = ?', p.id), ['blocks', 'seo', 'layout']);
+    });
+    /** Ready Arabic sections for the editor's library (cleaned like saved blocks, so they insert as they are). */
+    router.get('/api/site-section-library', 'location', () => SECTION_LIBRARY.map((x) => ({ key: x.key, label: x.label, group: x.group, section: cleanBlocks([x.section])[0] })));
+    router.get('/api/funnel-pages/:id/versions', 'location', (ctx) => {
+      const p = db.get('SELECT id FROM funnel_pages WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
+      if (!p) throw notFound();
+      return db.all<any>('SELECT id, blocks, user_name, created_at FROM funnel_page_versions WHERE page_id = ? ORDER BY created_at DESC', ctx.params.id).map((v) => {
+        let n = 0;
+        try {
+          n = (JSON.stringify(JSON.parse(v.blocks)).match(/"id":/g) ?? []).length;
+        } catch {
+          n = 0;
+        }
+        return { id: v.id, user_name: v.user_name, created_at: v.created_at, elements: n };
+      });
+    });
+    router.get('/api/funnel-pages/:id/versions/:vid', 'location', (ctx) => {
+      const v = parseJson(db.get('SELECT * FROM funnel_page_versions WHERE id = ? AND page_id = ? AND location_id = ?', ctx.params.vid, ctx.params.id, ctx.locationId), ['blocks', 'seo', 'layout']);
+      if (!v) throw notFound();
+      return v;
     });
     router.delete('/api/funnel-pages/:id', 'location', (ctx) => {
       db.run('DELETE FROM funnel_pages WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);

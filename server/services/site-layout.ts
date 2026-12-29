@@ -147,6 +147,16 @@ function cleanSection(s: any, count: { n: number }): Record<string, any> {
   else delete out.radius;
   if (s?.align && ['left', 'center', 'right'].includes(s.align)) out.align = s.align;
   else delete out.align;
+  if (s?.popup && typeof s.popup === 'object' && s.popup.on !== false) {
+    const pp = s.popup;
+    out.popup = {
+      trigger: POP_TRIGGERS.includes(pp.trigger) ? pp.trigger : 'click',
+      once: ['session', 'day', 'always'].includes(pp.once) ? pp.once : 'session',
+      ...(optInt(pp.delay, 0, 120) !== undefined ? { delay: optInt(pp.delay, 0, 120) } : {}),
+      ...(optInt(pp.scroll, 10, 100) !== undefined ? { scroll: optInt(pp.scroll, 10, 100) } : {}),
+      ...(optInt(pp.width, 320, 1100) !== undefined ? { width: optInt(pp.width, 320, 1100) } : {}),
+    };
+  } else delete out.popup;
   cleanCommon(s ?? {}, out);
   const r: Record<string, any> = {};
   for (const bp of ['tablet', 'phone']) {
@@ -217,6 +227,31 @@ export const LAYOUT_CSS = `.sec{position:relative}.sec.ov::before{content:"";pos
 
 const spanRule = (cls: string, n: number) => `.${cls}{--s:${n}}`;
 
+const POP_TRIGGERS = ['exit', 'delay', 'scroll', 'click'];
+/** A section shown as a popup: a <dialog> opened on leaving, after a delay, after scrolling or by a link to its anchor. */
+function popupHtml(env: BlockEnv, s: Block, sec: string): string {
+  const pop = s.popup;
+  const c = cid(s.id);
+  const anchor = /^[a-z][a-z0-9_-]{0,39}$/.test(String(s.anchor ?? '')) ? String(s.anchor) : `pop-${c}`;
+  env.rules.once('popup', 'desktop', `.pop{border:0;padding:0;width:min(var(--pw,560px),94vw);max-height:92vh;overflow:auto;border-radius:18px;box-shadow:0 30px 80px -20px rgba(0,0,0,.5)}.pop::backdrop{background:rgba(15,23,42,.6)}.pop>.sec{margin:0}.pop-x{position:absolute;top:10px;inset-inline-end:10px;z-index:3;width:34px;height:34px;border-radius:50%;border:0;background:rgba(0,0,0,.08);font-size:20px;cursor:pointer;line-height:1}.pop[open]{animation:pop-in .25s ease}@keyframes pop-in{from{opacity:0;transform:translateY(16px) scale(.98)}}.sec.is-pop.pv{outline:2px dashed #f97316;outline-offset:-2px}.sec.is-pop.pv::after{content:attr(data-pop);position:absolute;top:8px;inset-inline-start:8px;background:#f97316;color:#fff;font:600 12px/1 system-ui,sans-serif;padding:5px 8px;border-radius:6px;z-index:5}`);
+  // In the editor the popup stays on the page (marked), so it can be clicked and edited like any section.
+  if (env.preview) return sec.replace('class="sec', `data-pop="${env.lang === 'ar' ? 'بوب أب' : 'Popup'}" class="pv sec`);
+  const trigger = POP_TRIGGERS.includes(pop.trigger) ? pop.trigger : 'click';
+  const once = ['session', 'day', 'always'].includes(pop.once) ? pop.once : 'session';
+  const delay = Math.min(120, Math.max(0, Number(pop.delay) || 8));
+  const scroll = Math.min(100, Math.max(10, Number(pop.scroll) || 50));
+  const width = Math.min(1100, Math.max(320, Number(pop.width) || 560));
+  const start =
+    trigger === 'exit'
+      ? `document.addEventListener('mouseout',function(e){if(!e.relatedTarget&&e.clientY<12)o()});if(matchMedia('(hover:none)').matches)setTimeout(o,30000)`
+      : trigger === 'delay'
+        ? `setTimeout(o,${delay * 1000})`
+        : trigger === 'scroll'
+          ? `addEventListener('scroll',function(){var h=document.documentElement;if((scrollY+innerHeight)/h.scrollHeight*100>=${scroll})o()},{passive:true})`
+          : '';
+  return `<dialog class="pop" id="${anchor}" style="--pw:${width}px" aria-label="${escapeHtml(String(s.name || anchor))}"><button type="button" class="pop-x" aria-label="${env.lang === 'ar' ? 'إغلاق' : 'Close'}">×</button>${sec}</dialog><script>(function(){var d=document.getElementById(${JSON.stringify(anchor)});if(!d||!d.showModal)return;var k='pghl_pop_${c}',m=${JSON.stringify(once)};function seen(){try{if(m==='session')return !!sessionStorage.getItem(k);if(m==='day'){var v=+localStorage.getItem(k);return v&&Date.now()-v<864e5}}catch(e){}return false}function mark(){try{m==='session'?sessionStorage.setItem(k,'1'):localStorage.setItem(k,String(Date.now()))}catch(e){}}function o(f){if(d.open||(!f&&seen()))return;try{d.showModal()}catch(e){return}mark()}d.querySelector('.pop-x').addEventListener('click',function(){d.close()});d.addEventListener('click',function(e){if(e.target===d)d.close()});document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href="#${anchor}"]');if(a){e.preventDefault();o(true)}});${start}})()</script>`;
+}
+
 function renderSection(env: BlockEnv, s: Block): string {
   const c = cid(s.id);
   const st: string[] = [];
@@ -268,7 +303,10 @@ function renderSection(env: BlockEnv, s: Block): string {
     env.rules.once('sec-video', 'desktop', `.sec.hasv{overflow:hidden}.sec>.bgv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;pointer-events:none}.sec.hasv>.sin{z-index:1}.sec.hasv.ov::before{z-index:1}.sec.hasv.ov>.sin{z-index:2}@media (prefers-reduced-motion:reduce){.sec>.bgv{display:none}}`);
   }
   const video = vid ? `<video class="bgv" src="${escapeHtml(vid)}" autoplay muted loop playsinline preload="metadata" aria-hidden="true"${s.bg_image ? ` poster="${escapeHtml(safeUrl(s.bg_image))}"` : ''}></video>` : '';
-  return `<section class="${cls.filter(Boolean).join(' ')}"${anchor}${label} style="${escapeHtml(style)}">${video}<div class="sin">${rows}</div></section>`;
+  const pop = s.popup && typeof s.popup === 'object' ? s.popup : undefined;
+  if (pop) cls.push('is-pop');
+  const sec = `<section class="${cls.filter(Boolean).join(' ')}"${pop ? '' : anchor}${label} style="${escapeHtml(style)}">${video}<div class="sin">${rows}</div></section>`;
+  return pop ? popupHtml(env, s, sec) : sec;
 }
 
 const hideClassesOf = (x: Block) => hideClasses(x.hide);
