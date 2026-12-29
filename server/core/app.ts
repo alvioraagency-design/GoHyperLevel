@@ -28,6 +28,9 @@ import { sha256 } from './util.js';
 import { errorText } from '../i18n/errors-en.js';
 import { errorTextEs } from '../i18n/errors-es.js';
 import { errorTextAr } from '../i18n/errors-ar.js';
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { visitorPageToArabic } from '../services/visitor-ar.js';
+import { publicLang } from './public-lang.js';
 // Arabic in server-side PDFs (embedded Tajawal, shaped): registers itself on load.
 import '../services/pdf-unicode-font.js';
 import { dataText, requestLang, type DataLang } from '../i18n/data.js';
@@ -115,6 +118,31 @@ const SESSION_COOKIE = 'pghl_session';
 const CSRF_HEADER = 'x-pghl';
 
 /**
+ * Visitor language of a public request: the first sub-account the request reads (app.location) is the page's owner. When that
+ * sub-account's visitor pages are Arabic, German-only pages (services/visitor-ar.ts) and error texts are answered in Arabic.
+ */
+const visitor = new AsyncLocalStorage<{ loc?: string; public?: boolean; app?: App; ar?: boolean }>();
+/** A visitor page whose owner is not read through app.location (unsubscribe, survey and similar links) names it here. */
+export function markVisitorLocation(locationId: string | null | undefined): void {
+  const st = visitor.getStore();
+  if (st && !st.loc && locationId) st.loc = locationId;
+}
+function visitorArabic(): boolean {
+  const st = visitor.getStore();
+  if (!st?.public || !st.loc || !st.app) return false;
+  if (st.ar === undefined) {
+    const app = st.app;
+    st.app = undefined; // publicLang reads the location again; no recursion
+    try {
+      st.ar = publicLang(app, st.loc) === 'ar';
+    } finally {
+      st.app = app;
+    }
+  }
+  return st.ar;
+}
+
+/**
  * Sign-in cookies (session, SSO flow, sign-up) go out as `__Host-<name>` over HTTPS: a browser refuses such a cookie when another
  * site under the same parent domain (a customer site on sites.<your domain>, another app on a sibling sub-domain) tries to set it,
  * so nobody can plant a session of their own in a visitor's browser. Only the prefixed cookie counts; the plain name is ignored.
@@ -197,6 +225,8 @@ export function createApp(config: Config, modules: Module[]) {
     resultFilters: [],
     selfUrl: '',
     location(id) {
+      const st = visitor.getStore();
+      if (st && !st.loc && id) st.loc = id;
       const row = db.get('SELECT * FROM locations WHERE id = ?', id);
       if (!row) return undefined;
       // Credentials in the settings (SMTP password, SMS tokens…) are stored sealed; a value some code wrote
@@ -232,7 +262,7 @@ export function createApp(config: Config, modules: Module[]) {
 
   const trusted = trustedProxies(config.trustedProxies);
   const server = createServer((req, res) => {
-    requestLang.run(String(req.headers['x-pghl-lang'] ?? ''), () => handle(app, req, res, trusted)).catch((e) => {
+    requestLang.run(String(req.headers['x-pghl-lang'] ?? ''), () => visitor.run({ app }, () => handle(app, req, res, trusted))).catch((e) => {
       console.error(e);
       if (!res.headersSent) send(res, 500, { error: 'Interner Fehler' });
     });
@@ -300,7 +330,7 @@ const bodylessMethod = (m: string) => m === 'GET' || m === 'HEAD' || m === 'OPTI
 
 function send(res: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}) {
   // Error texts in the web app's language (header x-pghl-lang: server/i18n/errors-en.ts, errors-es.ts, errors-ar.ts). Other clients keep German.
-  const lang = String((res.req as IncomingMessage | undefined)?.headers['x-pghl-lang'] ?? '');
+  const lang = String((res.req as IncomingMessage | undefined)?.headers['x-pghl-lang'] ?? '') || (visitorArabic() ? 'ar' : '');
   const translate = lang === 'en' ? errorText : lang === 'es' ? errorTextEs : lang === 'ar' ? errorTextAr : undefined;
   if (translate && body && typeof body === 'object' && typeof (body as { error?: unknown }).error === 'string') {
     body = { ...(body as object), error: translate((body as { error: string }).error) };
@@ -432,6 +462,7 @@ async function handleRequest(app: App, req: IncomingMessage, res: ServerResponse
   }
 
   const found = app.router.match(method, path);
+  { const st = visitor.getStore(); if (st && found) st.public = found.route.auth === 'public'; }
   if (!found) {
     // The web app's files: GET and HEAD alike (a HEAD request used to get a 404 JSON with no-store).
     if ((method === 'GET' || method === 'HEAD') && !path.startsWith('/api/')) {
@@ -512,6 +543,11 @@ async function handleRequest(app: App, req: IncomingMessage, res: ServerResponse
           }
         }
       }
+    }
+    // German-only visitor pages of an Arabic sub-account in Arabic (sites and help centers set their own language).
+    if (found.route.auth === 'public' && !req.headers['x-pghl-lang'] && result && typeof result === 'object' && (result as RawResult).__raw && !/^\/(p|help)\//.test(found.route.pattern)) {
+      const r = result as RawResult;
+      if (typeof r.body === 'string' && String(r.headers['content-type'] ?? '').startsWith('text/html') && visitorArabic()) r.body = visitorPageToArabic(r.body);
     }
     if (method !== 'GET' && found.route.auth !== 'public' && !ctx.skipAfterWrite) {
       for (const fn of app.afterWrite) {

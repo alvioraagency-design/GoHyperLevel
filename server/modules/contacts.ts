@@ -1,4 +1,5 @@
 import { Readable } from 'node:stream';
+import { markVisitorLocation } from '../core/app.js';
 import type { Module } from '../core/app.js';
 import { gzipStream } from '../core/compress.js';
 import { parseCsv, guessContactField, toCsv } from '../core/csv.js';
@@ -394,6 +395,7 @@ export const contactsModule: Module = {
     // anti-spam filters fetch every link of a mail (also the List-Unsubscribe header) with GET – that must not unsubscribe anybody.
     router.get('/u/:id/:token', 'public', (ctx) => {
       const c = db.get<{ id: string; location_id: string; dnd: number }>('SELECT id, location_id, dnd FROM contacts WHERE id = ?', ctx.params.id);
+      if (c) markVisitorLocation(c.location_id);
       if (!c || ctx.params.token !== unsubscribeToken(app, c.id)) return invalid();
       if (c.dnd) return unsubscribed(c.id);
       const loc = app.location(c.location_id);

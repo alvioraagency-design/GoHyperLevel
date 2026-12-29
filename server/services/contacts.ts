@@ -1,4 +1,5 @@
 import { rmSync } from 'node:fs';
+import { markVisitorLocation } from '../core/app.js';
 import type { App } from '../core/app.js';
 import { parseJson } from '../core/db.js';
 import { id, normalizeEmail, normalizePhone, now, uniq } from '../core/util.js';
@@ -57,6 +58,7 @@ export function removeContactFiles(files: string[]): void {
 }
 
 export function getContact(app: App, locationId: string, contactId: string): Contact | undefined {
+  markVisitorLocation(locationId);
   return parseJson(app.db.get<Contact>('SELECT * FROM contacts WHERE id = ? AND location_id = ?', contactId, locationId), ['tags', 'custom']);
 }
 
