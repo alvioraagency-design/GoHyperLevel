@@ -1,4 +1,5 @@
 import type { App } from '../core/app.js';
+import { defaultVat } from './invoice-model.js';
 import { HttpError, bad } from '../core/http.js';
 import { formatInTz, ymdInTz } from '../core/time.js';
 import { centsToMoney, id, normalizeEmail, now, token } from '../core/util.js';
@@ -262,7 +263,7 @@ export const calendarById = parseCal;
 /** The invoice of a paid booking (for the books and the customer), created after the money arrived. */
 function createPaidInvoice(app: App, cal: CalendarRow, cfg: TeamCalConfig, hold: HoldRow, contactId: string) {
   const s = app.location(hold.location_id)?.settings.invoices ?? {};
-  const rate = cfg.payment.tax_rate ?? (s.small_business ? 0 : Number(s.tax_rate ?? 19));
+  const rate = cfg.payment.tax_rate ?? (s.small_business ? 0 : Number(s.tax_rate ?? defaultVat(app, hold.location_id)));
   const title = cfg.payment.title || cal.name;
   const when = `${formatInTz(hold.start_at, cal.timezone)} (${cal.timezone})`;
   const inv = createInvoice(app, hold.location_id, {

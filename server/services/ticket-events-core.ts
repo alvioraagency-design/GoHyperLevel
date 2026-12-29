@@ -1,4 +1,5 @@
 import type { App } from '../core/app.js';
+import { defaultVat } from './invoice-model.js';
 import { HttpError, bad, notFound } from '../core/http.js';
 import { formatInTz } from '../core/time.js';
 import { centsToMoney, id, normalizeEmail, now, token } from '../core/util.js';
@@ -262,7 +263,7 @@ export async function settleOrder(app: App, s: PaySession, received: number) {
 
 function paidInvoice(app: App, ev: TicketEventRow, o: OrderRow, via: string): string {
   const s = app.location(o.location_id)?.settings.invoices ?? {};
-  const rate = ev.tax_rate ?? (s.small_business ? 0 : Number(s.tax_rate ?? 19));
+  const rate = ev.tax_rate ?? (s.small_business ? 0 : Number(s.tax_rate ?? defaultVat(app, o.location_id)));
   const tz = app.location(o.location_id)?.timezone || 'Europe/Berlin';
   const when = formatInTz(ev.starts_at, tz);
   const items = linesOf(app, o).flatMap((l) => itemsForGross({ name: `Ticket ${l.name} – ${ev.name}`, description: `${l.qty} × ${centsToMoney(l.unit, o.currency)} · Event am ${when}` }, l.qty * l.unit, rate));

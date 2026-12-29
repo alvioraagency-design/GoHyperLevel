@@ -211,6 +211,15 @@ export const RANGE_DEFAULTS: Record<RangeKey, RangeCfg> = {
   estimate: { prefix: 'AN-', with_year: false, year_reset: false, digits: 0, start: 1001 },
 };
 
+/**
+ * VAT a sub-account uses when it never set its own rate: Egypt 14 %, Saudi Arabia 15 %, UAE 5 % (by the sub-account's time zone),
+ * otherwise 19 % (the German rate the app started with). A rate the account saved always wins.
+ */
+const TZ_VAT: Record<string, number> = { 'Africa/Cairo': 14, 'Asia/Riyadh': 15, 'Asia/Dubai': 5 };
+export function defaultVat(app: App, locationId: string): number {
+  return TZ_VAT[app.location(locationId)?.timezone ?? ''] ?? 19;
+}
+
 /** The same ranges for an Arabic account: international prefixes (invoice, credit note, cancellation, quote). */
 export const RANGE_DEFAULTS_AR: Record<RangeKey, Pick<RangeCfg, 'prefix'>> = { invoice: { prefix: 'INV-' }, credit: { prefix: 'CN-' }, storno: { prefix: 'CX-' }, estimate: { prefix: 'QT-' } };
 

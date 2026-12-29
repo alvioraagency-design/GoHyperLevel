@@ -1,4 +1,5 @@
 import type { Module } from '../core/app.js';
+import { defaultVat } from '../services/invoice-model.js';
 import { parseJson } from '../core/db.js';
 import { HttpError, bad, html, notFound, redirect, str, type Ctx } from '../core/http.js';
 import { trimHits } from '../core/limits.js';
@@ -101,7 +102,7 @@ export const stripeModule: Module = {
     const money = (c: number, cur: string) => centsToMoney(c, cur.toUpperCase());
     const defaultTax = (locationId: string) => {
       const s = app.location(locationId)?.settings.invoices ?? {};
-      return s.small_business ? 0 : Number(s.tax_rate ?? 19);
+      return s.small_business ? 0 : Number(s.tax_rate ?? defaultVat(app, locationId));
     };
     const push = (locationId: string, title: string, body: string, url: string) =>
       void Promise.resolve(app.services.pushNotify?.({ locationId, kind: 'payments', title, body, url, tag: `pay-${url}` })).catch(() => {});

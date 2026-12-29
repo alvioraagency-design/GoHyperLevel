@@ -49,6 +49,7 @@ import {
   docState,
   docTitle,
   arabicRanges,
+  defaultVat,
   DOC_STATE_LABELS,
   isDraftNumber,
   isTaxMode,
@@ -78,7 +79,7 @@ export function invoiceSettings(app: App, locationId: string) {
     // Arabic accounts number from INV- (services/invoice-model.ts arabicRanges).
     prefix: s.prefix ?? (arabicRanges(app, locationId) ? 'INV-' : 'RE-'),
     next: Number(s.next) || 1001,
-    tax_rate: s.small_business ? 0 : Number(s.tax_rate ?? 19),
+    tax_rate: s.small_business ? 0 : Number(s.tax_rate ?? defaultVat(app, locationId)),
     small_business: !!s.small_business,
     tax_mode: (isTaxMode(s.default_tax_mode) ? s.default_tax_mode : s.small_business ? 'small_business' : 'standard') as TaxMode,
     iban: s.iban ?? '',
