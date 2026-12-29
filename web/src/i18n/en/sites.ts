@@ -979,4 +979,11 @@ export default {
   "Diesen Teil änderst du in den Feldern links.": "Change this part in the fields on the left.",
   "Diesen Text änderst du in den Feldern links (er hat Formatierung).": "Change this text in the fields on the left (it has formatting).",
   "Klick wählt aus, Doppelklick ändert den Text": "Click selects, double-click edits the text",
+  "Nach oben": "Move up",
+  "Nach unten": "Move down",
+  "Entfernen": "Remove",
+  "Ganzen Abschnitt wählen": "Select the whole section",
+  "Abschnitt darunter einfügen": "Add a section below",
+  "Kopiert – mit Strg+V einfügen (auch auf einer anderen Seite).": "Copied – paste with Ctrl+V (also on another page).",
+  "Zeilen und Spalten fügst du über die Struktur ein.": "Add rows and columns from the structure list.",
 } satisfies Catalog;

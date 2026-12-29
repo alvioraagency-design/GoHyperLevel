@@ -177,8 +177,11 @@ export function SiteEditor({ page, funnel, onSaved, endpoints, extra, component,
     const h = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
       if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
+      if (el?.isContentEditable) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') (e.preventDefault(), e.shiftKey ? redo() : undo());
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') (e.preventDefault(), redo());
+      // Element keys only when the editor itself has focus (not a dialog or another part of the app); Backspace is left to the page.
+      else if (e.key !== 'Backspace' && el?.closest?.('.site-editor') && !el.closest('.modal') && keyAction({ key: e.key, ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey, alt: e.altKey })) e.preventDefault();
     };
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
@@ -188,36 +191,29 @@ export function SiteEditor({ page, funnel, onSaved, endpoints, extra, component,
   const frame = useRef<HTMLIFrameElement>(null);
   const inspectorRef = useRef<HTMLDivElement>(null);
   const fromPage = useRef(false);
+  // The handler changes every render (it needs the current tree); the listener stays and calls the newest one.
+  const frameMsg = useRef<(d: any) => void>(() => undefined);
+  const lastDrag = useRef<Drag | null>(null);
+  useEffect(() => {
+    if (drag) lastDrag.current = drag;
+    else {
+      // The page's drop message comes just after the drag ended; a drag that ended anywhere else is forgotten.
+      const timer = setTimeout(() => (lastDrag.current = null), 1500);
+      return () => clearTimeout(timer);
+    }
+  }, [drag]);
   useEffect(() => {
     const on = (e: MessageEvent) => {
       if (!frame.current || e.source !== frame.current.contentWindow) return;
       const d = e.data;
-      if (!d || typeof d !== 'object' || typeof d.pghl !== 'string') return;
-      if (d.pghl === 'ready') {
-        frame.current.contentWindow?.postMessage({ pghl: 'sel', id: selId ?? null }, '*');
-        return;
-      }
-      if (typeof d.id !== 'string') return;
-      const hit = find(blocks, d.id);
-      if (!hit) return;
-      if (d.pghl === 'pick') {
-        fromPage.current = true;
-        setSelId(d.id);
-      } else if (d.pghl === 'noedit') {
-        fromPage.current = true;
-        setSelId(d.id);
-        toast(t('Diesen Teil änderst du in den Feldern links.'));
-      } else if (d.pghl === 'text' && typeof d.old === 'string' && typeof d.text === 'string') {
-        const next = replaceText(hit.node, d.old, d.text.slice(0, 5000));
-        if (next) commit(update(blocks, d.id, next), { sel: d.id });
-        else toast(t('Diesen Text änderst du in den Feldern links (er hat Formatierung).'));
-      }
+      if (d && typeof d === 'object' && typeof d.pghl === 'string') frameMsg.current(d);
     };
     window.addEventListener('message', on);
     return () => window.removeEventListener('message', on);
-  }, [blocks, selId, commit, t]);
+  }, []);
+  const toolbarLabels = () => ({ up: t('Nach oben'), down: t('Nach unten'), dup: t('Duplizieren'), del: t('Entfernen'), parent: t('Ganzen Abschnitt wählen'), add: t('Abschnitt darunter einfügen'), drop: t('Hier ablegen') });
   useEffect(() => {
-    frame.current?.contentWindow?.postMessage({ pghl: 'sel', id: selId ?? null, scroll: !fromPage.current }, '*');
+    frame.current?.contentWindow?.postMessage({ pghl: 'sel', id: selId ?? null, scroll: !fromPage.current, labels: toolbarLabels() }, '*');
     if (fromPage.current && selId) requestAnimationFrame(() => inspectorRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
     fromPage.current = false;
   }, [selId]);
@@ -353,6 +349,128 @@ export function SiteEditor({ page, funnel, onSaved, endpoints, extra, component,
       setDirty(false);
       onSaved();
     }
+  };
+
+  // --- the page itself: clicks, in-place text, the element toolbar, drops and keys (web/public/site-pick.js) ---------------------
+  /** The section (or loose top-level block) a node belongs to, and where it sits on the page. */
+  const topOf = (id: string): { id: string; index: number } | undefined => {
+    let hit = find(blocks, id);
+    while (hit && hit.parent.kind !== 'root') hit = find(blocks, (hit.parent as any).id);
+    return hit ? { id: hit.node.id, index: hit.index } : undefined;
+  };
+  const CLIP = 'pghl-site-clip';
+  const copyNode = (id: string) => {
+    const hit = find(blocks, id);
+    if (!hit) return;
+    try {
+      localStorage.setItem(CLIP, JSON.stringify(hit.node));
+      toast(t('Kopiert – mit Strg+V einfügen (auch auf einer anderen Seite).'));
+    } catch {
+      /* storage full or blocked: nothing to paste later */
+    }
+  };
+  const pasteNode = (afterId?: string) => {
+    let node: Block | undefined;
+    try {
+      node = JSON.parse(localStorage.getItem(CLIP) ?? 'null') ?? undefined;
+    } catch {
+      node = undefined;
+    }
+    if (!node || typeof node !== 'object') return;
+    const copy = clone(node);
+    const k = kindOf(copy);
+    if (k === 'row' || k === 'col') return toast(t('Zeilen und Spalten fügst du über die Struktur ein.'));
+    const hit = afterId ? find(blocks, afterId) : undefined;
+    if (k === 'section') {
+      const top = afterId ? topOf(afterId) : undefined;
+      if (tooMany(5)) return;
+      return commit(insert(blocks, { kind: 'root' }, top ? top.index + 1 : blocks.length, copy), { sel: copy.id });
+    }
+    if (hit && kindOf(hit.node) === 'block') return place(copy, hit.parent, hit.index + 1);
+    const pt = insertionPoint(blocks, afterId, 'block');
+    place(copy, pt.container, pt.index);
+  };
+  const dropAt = (targetId: string, where: 'before' | 'after') => {
+    const d = lastDrag.current;
+    lastDrag.current = null;
+    setDrag(null);
+    if (!d) return;
+    const hit = find(blocks, targetId);
+    if (!hit) return;
+    const sectionish = d.what === 'section' || (d.what === 'component' && d.section) || (d.what === 'node' && find(blocks, d.id)?.node.type === 'section');
+    const off = where === 'after' ? 1 : 0;
+    let c: Container;
+    let index: number;
+    if (sectionish || kindOf(hit.node) !== 'block') {
+      const top = topOf(targetId);
+      if (!top) return;
+      c = { kind: 'root' };
+      index = top.index + off;
+    } else {
+      c = hit.parent;
+      index = hit.index + off;
+    }
+    if (d.what === 'node') {
+      if (d.id === targetId) return;
+      const next = move(blocks, d.id, c, index);
+      if (next !== blocks) commit(next, { sel: d.id });
+    } else if (d.what === 'block') addBlock(d.type, { container: c, index });
+    else if (d.what === 'section') addSection(d.spans, { container: c, index });
+    else {
+      const comp = site.components.find((x) => x.id === d.id);
+      if (comp) addComponent(comp, { container: c, index });
+    }
+  };
+  /** Keys on the page or in the editor (not while typing in a field). */
+  const keyAction = (k: { key: string; ctrl?: boolean; shift?: boolean; alt?: boolean }): boolean => {
+    if (k.key === 'Escape' && selId) return setSelId(undefined), true;
+    if (!selId) return k.ctrl && k.key.toLowerCase() === 'v' ? (pasteNode(undefined), true) : false;
+    const key = k.key.toLowerCase();
+    if (k.key === 'Delete' || k.key === 'Backspace') return del(selId), true;
+    if (k.ctrl && key === 'd') return dup(selId), true;
+    if (k.ctrl && key === 'c') return copyNode(selId), true;
+    if (k.ctrl && key === 'v') return pasteNode(selId), true;
+    if (k.alt && (k.key === 'ArrowUp' || k.key === 'ArrowDown')) return commit(nudge(blocks, selId, k.key === 'ArrowUp' ? -1 : 1), { sel: selId }), true;
+    return false;
+  };
+  frameMsg.current = (d: any) => {
+    if (d.pghl === 'ready') {
+      frame.current?.contentWindow?.postMessage({ pghl: 'sel', id: selId ?? null, labels: toolbarLabels() }, '*');
+      return;
+    }
+    if (d.pghl === 'key' && typeof d.key === 'string') {
+      const z = d.ctrl && String(d.key).toLowerCase() === 'z';
+      if (z) d.shift ? redo() : undo();
+      else if (d.ctrl && String(d.key).toLowerCase() === 'y') redo();
+      else keyAction(d);
+      return;
+    }
+    if (typeof d.id !== 'string') return;
+    const hit = find(blocks, d.id);
+    if (!hit) return;
+    if (d.pghl === 'pick') {
+      fromPage.current = true;
+      setSelId(d.id);
+    } else if (d.pghl === 'noedit') {
+      fromPage.current = true;
+      setSelId(d.id);
+      toast(t('Diesen Teil änderst du in den Feldern links.'));
+    } else if (d.pghl === 'text' && typeof d.old === 'string' && typeof d.text === 'string') {
+      const next = replaceText(hit.node, d.old, d.text.slice(0, 5000));
+      if (next) commit(update(blocks, d.id, next), { sel: d.id });
+      else toast(t('Diesen Text änderst du in den Feldern links (er hat Formatierung).'));
+    } else if (d.pghl === 'act') {
+      if (d.act === 'up' || d.act === 'down') commit(nudge(blocks, d.id, d.act === 'up' ? -1 : 1), { sel: d.id });
+      else if (d.act === 'dup') dup(d.id);
+      else if (d.act === 'del') del(d.id);
+      else if (d.act === 'parent') {
+        const top = topOf(d.id);
+        if (top) setSelId(top.id);
+      } else if (d.act === 'add') {
+        const top = topOf(d.id);
+        if (top) addSection([12], { container: { kind: 'root' }, index: top.index + 1 });
+      }
+    } else if (d.pghl === 'drop' && (d.where === 'before' || d.where === 'after')) dropAt(d.id, d.where);
   };
 
   const selNode = sel?.node;

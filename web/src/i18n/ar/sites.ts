@@ -987,5 +987,12 @@ export default {
   "Nur auf dem Handy: bleibt unten stehen, mit dem Haupt-Button und WhatsApp.": "على الموبايل بس: بيفضل ثابت تحت بالزرار الأساسي والواتساب.",
   "Diesen Teil änderst du in den Feldern links.": "الجزء ده بيتعدّل من الخانات اللي جنب المعاينة.",
   "Diesen Text änderst du in den Feldern links (er hat Formatierung).": "الكلام ده فيه تنسيق، فعدّله من الخانات اللي جنب المعاينة.",
-  "Klick wählt aus, Doppelklick ändert den Text": "دوسة تختار العنصر، ودوستين تعدّل الكلام مكانه",
+  "Klick wählt aus, Doppelklick ändert den Text": "دوسة تختار، دوستين تعدّل الكلام، واسحب العناصر على الصفحة",
+  "Nach oben": "لفوق",
+  "Nach unten": "لتحت",
+  "Entfernen": "امسح",
+  "Ganzen Abschnitt wählen": "اختار القسم كله",
+  "Abschnitt darunter einfügen": "ضيف قسم تحته",
+  "Kopiert – mit Strg+V einfügen (auch auf einer anderen Seite).": "اتنسخ، الصقه بـ Ctrl+V (حتى في صفحة تانية).",
+  "Zeilen und Spalten fügst du über die Struktur ein.": "الصفوف والأعمدة بتتضاف من قايمة الهيكل.",
 } satisfies Catalog;

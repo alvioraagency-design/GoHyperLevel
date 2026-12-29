@@ -7,7 +7,12 @@
     '[data-eid]{cursor:pointer}' +
     '.pk-hover{outline:2px dashed #f97316!important;outline-offset:-2px}' +
     '.pk-sel{outline:2px solid #f97316!important;outline-offset:-2px}' +
-    '[contenteditable="true"]{outline:2px solid #16a34a!important;outline-offset:2px;cursor:text!important;background:rgba(22,163,74,.06)}';
+    '[contenteditable="true"]{outline:2px solid #16a34a!important;outline-offset:2px;cursor:text!important;background:rgba(22,163,74,.06)}' +
+    '#pk-bar{position:absolute;z-index:2147483646;display:none;gap:2px;background:#f97316;border-radius:8px;padding:3px;box-shadow:0 6px 18px -6px rgba(0,0,0,.45);direction:ltr}' +
+    '#pk-bar button{all:unset;cursor:pointer;color:#fff;font:600 13px/1 system-ui,sans-serif;width:28px;height:26px;display:grid;place-items:center;border-radius:6px}' +
+    '#pk-bar button:hover,#pk-bar button:focus-visible{background:rgba(0,0,0,.22)}' +
+    '#pk-line{position:absolute;z-index:2147483647;height:4px;background:#2563eb;border-radius:4px;pointer-events:none;display:none;box-shadow:0 0 0 3px rgba(37,99,235,.25)}' +
+    '#pk-line span{position:absolute;top:-24px;inset-inline-start:0;background:#2563eb;color:#fff;font:600 12px/1 system-ui,sans-serif;padding:5px 8px;border-radius:6px;white-space:nowrap}';
   document.head.appendChild(css);
 
   var hover = null;
@@ -57,6 +62,7 @@
   document.addEventListener(
     'click',
     function (e) {
+      if (bar.contains(e.target)) return;
       if (editing && editing.contains(e.target)) return;
       if (editing) finish(true);
       var o = owner(e.target);
@@ -107,16 +113,114 @@
     e.preventDefault();
   }, true);
 
+  // --- the toolbar on the selected element: up, down, duplicate, delete, whole section, new section below -------------------
+  var labels = { up: 'Up', down: 'Down', dup: 'Duplicate', del: 'Delete', parent: 'Section', add: 'Add section', drop: 'Drop here' };
+  var bar = document.createElement('div');
+  bar.id = 'pk-bar';
+  var ACTS = [['up', '\u2191'], ['down', '\u2193'], ['dup', '\u29C9'], ['parent', '\u25A2'], ['add', '+'], ['del', '\u2715']];
+  ACTS.forEach(function (a) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('data-act', a[0]);
+    b.textContent = a[1];
+    bar.appendChild(b);
+  });
+  var selEl = null;
+  function place() {
+    if (!selEl || !selEl.isConnected) return (bar.style.display = 'none');
+    var r = selEl.getBoundingClientRect();
+    bar.style.display = 'flex';
+    var top = window.scrollY + r.top - 32;
+    if (top < window.scrollY + 2) top = window.scrollY + r.top + 4;
+    bar.style.top = top + 'px';
+    var left = window.scrollX + r.right - bar.offsetWidth;
+    bar.style.left = Math.max(4, left) + 'px';
+  }
+  bar.addEventListener(
+    'click',
+    function (e) {
+      var b = e.target.closest && e.target.closest('button[data-act]');
+      e.preventDefault();
+      e.stopPropagation();
+      if (b && selEl) send({ pghl: 'act', id: selEl.getAttribute('data-eid'), act: b.getAttribute('data-act') });
+    },
+    true,
+  );
+  window.addEventListener('scroll', place, { passive: true });
+  window.addEventListener('resize', place);
+  document.addEventListener('DOMContentLoaded', function () {
+    document.body.appendChild(bar);
+  });
+  if (document.body) document.body.appendChild(bar);
+
+  // --- drops from the editor's element list onto the page: a line shows where it lands ------------------------------------
+  var line = document.createElement('div');
+  line.id = 'pk-line';
+  line.appendChild(document.createElement('span'));
+  if (document.body) document.body.appendChild(line);
+  var dropAt = null;
+  function target(e) {
+    var el = document.elementFromPoint(e.clientX, e.clientY);
+    var o = owner(el);
+    if (!o) return null;
+    var r = o.getBoundingClientRect();
+    return { el: o, where: e.clientY < r.top + r.height / 2 ? 'before' : 'after', r: r };
+  }
+  document.addEventListener('dragover', function (e) {
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+    var t = target(e);
+    dropAt = t;
+    if (!t) return (line.style.display = 'none');
+    line.style.display = 'block';
+    line.firstChild.textContent = labels.drop;
+    line.style.left = window.scrollX + t.r.left + 'px';
+    line.style.width = t.r.width + 'px';
+    line.style.top = window.scrollY + (t.where === 'before' ? t.r.top : t.r.bottom) - 2 + 'px';
+  });
+  document.addEventListener('dragleave', function (e) {
+    if (!e.relatedTarget) line.style.display = 'none';
+  });
+  document.addEventListener('drop', function (e) {
+    e.preventDefault();
+    line.style.display = 'none';
+    var t = dropAt || target(e);
+    dropAt = null;
+    if (t) send({ pghl: 'drop', id: t.el.getAttribute('data-eid'), where: t.where });
+  });
+
+  // --- keys go to the editor (delete, duplicate, copy, paste, undo) unless a text is being edited ---------------------------
+  document.addEventListener('keydown', function (e) {
+    if (editing) return;
+    var mod = e.ctrlKey || e.metaKey;
+    if (e.key === 'Delete' || e.key === 'Backspace' || e.key === 'Escape' || (mod && /^[cvdzy]$/i.test(e.key)) || (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown'))) {
+      e.preventDefault();
+      send({ pghl: 'key', key: e.key, ctrl: mod, shift: e.shiftKey, alt: e.altKey });
+    }
+  });
+
   // The editor tells which element is selected: outline it and bring it into view.
   window.addEventListener('message', function (e) {
     var d = e.data;
     if (e.source !== window.parent || !d || d.pghl !== 'sel') return;
+    if (d.labels && typeof d.labels === 'object') {
+      for (var k in labels) if (typeof d.labels[k] === 'string') labels[k] = d.labels[k];
+      var bs = bar.querySelectorAll('button[data-act]');
+      for (var j = 0; j < bs.length; j++) {
+        var lb = labels[bs[j].getAttribute('data-act')] || '';
+        bs[j].title = lb;
+        bs[j].setAttribute('aria-label', lb);
+      }
+    }
     var old = document.querySelectorAll('.pk-sel');
     for (var i = 0; i < old.length; i++) old[i].classList.remove('pk-sel');
-    if (!d.id) return;
+    selEl = null;
+    if (!d.id) return place();
     var el = document.querySelector('[data-eid="' + String(d.id).replace(/[^A-Za-z0-9_-]/g, '') + '"]');
-    if (!el) return;
+    if (!el) return place();
     el.classList.add('pk-sel');
+    selEl = el;
+    requestAnimationFrame(place);
     if (d.scroll) {
       var r = el.getBoundingClientRect();
       if (r.bottom < 0 || r.top > window.innerHeight) el.scrollIntoView({ block: 'center' });

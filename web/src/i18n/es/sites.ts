@@ -979,4 +979,11 @@ export default {
   "Diesen Teil änderst du in den Feldern links.": "Cambia esta parte en los campos de la izquierda.",
   "Diesen Text änderst du in den Feldern links (er hat Formatierung).": "Cambia este texto en los campos de la izquierda (tiene formato).",
   "Klick wählt aus, Doppelklick ändert den Text": "Clic selecciona, doble clic edita el texto",
+  "Nach oben": "Subir",
+  "Nach unten": "Bajar",
+  "Entfernen": "Quitar",
+  "Ganzen Abschnitt wählen": "Seleccionar toda la sección",
+  "Abschnitt darunter einfügen": "Añadir una sección debajo",
+  "Kopiert – mit Strg+V einfügen (auch auf einer anderen Seite).": "Copiado: pega con Ctrl+V (también en otra página).",
+  "Zeilen und Spalten fügst du über die Struktur ein.": "Añade filas y columnas desde la estructura.",
 } satisfies Catalog;
