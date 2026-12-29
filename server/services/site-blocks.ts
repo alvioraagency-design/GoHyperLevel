@@ -7,6 +7,7 @@ import { cssUrl, videoEmbed } from './markdown.js';
 import { resolveHref, safeUrl } from './site-url.js';
 import { pt, ptList } from './public-text.js';
 import { fxClass } from './site-fx.js';
+import { MORE_BLOCKS } from './site-blocks-more.js';
 import { Rules, cid, colorCss, colorHex, contrast, hideClasses, readableOn, type Tokens } from './site-style.js';
 
 /**
@@ -420,7 +421,7 @@ const CORE: BlockDef[] = [
 
 /** The registry of this app, created on first use with the built-in blocks; modules add their own types. */
 export function siteBlocks(app: App): BlockRegistry {
-  if (!app.services.siteBlocks) app.services.siteBlocks = new Map<string, BlockDef>(CORE.map((d) => [d.type, d]));
+  if (!app.services.siteBlocks) app.services.siteBlocks = new Map<string, BlockDef>([...CORE, ...MORE_BLOCKS].map((d) => [d.type, d]));
   return app.services.siteBlocks as BlockRegistry;
 }
 
