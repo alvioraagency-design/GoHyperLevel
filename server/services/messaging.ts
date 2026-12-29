@@ -1,3 +1,4 @@
+import { isOwnWrapper, mailHtmlAr, mailIsArabic, mailTextAr } from './email-ar.js';
 import nodemailer from 'nodemailer';
 import type { App, LocationRow } from '../core/app.js';
 import { escapeHtml, textToHtml } from '../core/template.js';
@@ -47,6 +48,8 @@ export const oneLine = (v: unknown) => String(v ?? '').replace(/[\r\n\u2028\u202
 
 /** Sends through the sub-account's configured provider. 'log' only records the message (free, for testing). */
 export async function deliverEmail(loc: LocationRow, mail: OutMail): Promise<DeliverResult> {
+  // Arabic sub-account: the built-in German lines (and our footer) go out in Arabic, right to left; the account's own text stays.
+  if (mailIsArabic(loc)) mail = { ...mail, subject: mailTextAr(mail.subject), ...(mail.text ? { text: mailTextAr(mail.text) } : {}), ...(mail.html ? { html: mailHtmlAr(mail.html, isOwnWrapper(mail.html)) } : {}) };
   const cfg = loc.settings.email ?? { provider: 'log' };
   const extra = extraTransport<EmailTransport>(loc, 'emailTransports', cfg.provider);
   if (extra) return extra(loc, mail);
@@ -73,6 +76,7 @@ export async function deliverEmail(loc: LocationRow, mail: OutMail): Promise<Del
 }
 
 export async function deliverSms(loc: LocationRow, to: string, body: string): Promise<DeliverResult> {
+  if (mailIsArabic(loc)) body = mailTextAr(body);
   const cfg = loc.settings.sms ?? { provider: 'log' };
   const extra = extraTransport<SmsTransport>(loc, 'smsTransports', cfg.provider);
   if (extra) return extra(loc, to, body);
@@ -169,6 +173,10 @@ export async function sendToContact(app: App, locationId: string, input: SendInp
   const contact = getContact(app, locationId, input.contactId);
   if (!contact) throw new Error('Kontakt nicht gefunden');
   const conversationId = getOrCreateConversation(app, locationId, contact.id);
+  // Arabic sub-account: built-in German texts are recorded (and sent) in Arabic; a text the account wrote stays as it is.
+  if (mailIsArabic(loc)) {
+    input = { ...input, ...(input.subject ? { subject: mailTextAr(input.subject) } : {}), body: input.isHtml ? mailHtmlAr(input.body, false) : mailTextAr(input.body), ...(input.text ? { text: mailTextAr(input.text) } : {}) };
+  }
   const msg = {
     id: id(),
     location_id: locationId,
