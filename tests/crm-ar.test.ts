@@ -93,3 +93,24 @@ describe('defaults of an Arabic sub-account', () => {
     expect(Object.keys(c.availability)).toEqual(['sat', 'sun', 'mon', 'tue', 'wed', 'thu']);
   });
 });
+
+describe('existing accounts', () => {
+  it('renames only the untouched German starter pipeline of Arabic accounts, keeping stage ids', async () => {
+    const { pipelinesModule } = await import('../server/modules/pipelines.js');
+    const sql = pipelinesModule.migrations!.find(([n]) => n.endsWith('arabic-default-pipeline'))![1];
+    const ar = createLocation(t.app.db, 'قديم', 'Europe/Berlin');
+    const de = createLocation(t.app.db, 'Alt', 'Europe/Berlin');
+    const edited = createLocation(t.app.db, 'معدل', 'Europe/Berlin');
+    t.app.db.run('UPDATE locations SET timezone = ? WHERE id IN (?, ?)', 'Africa/Cairo', ar.id, edited.id);
+    const st = (id: string) => t.app.db.get<{ name: string; stages: string }>('SELECT name, stages FROM pipelines WHERE location_id = ?', id)!;
+    const editedStages = JSON.parse(st(edited.id).stages);
+    editedStages[0].name = 'Interessent';
+    t.app.db.run('UPDATE pipelines SET stages = ? WHERE location_id = ?', JSON.stringify(editedStages), edited.id);
+    const ids = JSON.parse(st(ar.id).stages).map((s: any) => s.id);
+    t.app.db.run(sql);
+    expect(st(ar.id).name).toBe('المبيعات');
+    expect(JSON.parse(st(ar.id).stages)).toEqual(ids.map((id: string, i: number) => ({ id, name: ['عميل جديد', 'تم التواصل', 'موعد محجوز', 'عرض سعر', 'اتقفلت'][i] })));
+    expect(st(de.id).name).toBe('Vertrieb');
+    expect(st(edited.id).name).toBe('Vertrieb');
+  });
+});

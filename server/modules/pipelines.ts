@@ -66,6 +66,20 @@ export const pipelinesModule: Module = {
     ],
     // The order of the pipelines (dragged in the board's "Pipelines sortieren", modules/pipeline-board.ts); NULL = by creation.
     ['003-position', `ALTER TABLE pipelines ADD COLUMN position INTEGER;`],
+    // Arabic sub-accounts made before the Arabic default pipeline: the untouched German starter pipeline gets the Arabic names.
+    // Only when name and all five stages are still exactly the defaults; stage ids stay, so every deal keeps its stage.
+    [
+      '004-arabic-default-pipeline',
+      `UPDATE pipelines SET
+         name = 'المبيعات',
+         stages = (SELECT json_group_array(json(x)) FROM (SELECT json_set(value, '$.name', CASE json_extract(value, '$.name')
+           WHEN 'Neuer Lead' THEN 'عميل جديد' WHEN 'Kontaktiert' THEN 'تم التواصل' WHEN 'Termin gebucht' THEN 'موعد محجوز'
+           WHEN 'Angebot' THEN 'عرض سعر' WHEN 'Gewonnen' THEN 'اتقفلت' END) AS x FROM json_each(pipelines.stages) ORDER BY key))
+       WHERE name = 'Vertrieb'
+         AND (SELECT json_group_array(n) FROM (SELECT json_extract(value, '$.name') AS n FROM json_each(pipelines.stages) ORDER BY key)) = '["Neuer Lead","Kontaktiert","Termin gebucht","Angebot","Gewonnen"]'
+         AND location_id IN (SELECT id FROM locations WHERE timezone IN ('Africa/Cairo','Asia/Riyadh','Asia/Dubai','Asia/Kuwait','Asia/Qatar','Asia/Bahrain','Asia/Muscat','Asia/Amman','Asia/Baghdad','Asia/Beirut','Asia/Damascus','Asia/Aden','Asia/Gaza','Asia/Hebron','Africa/Tripoli','Africa/Tunis','Africa/Algiers','Africa/Casablanca','Africa/Khartoum','Africa/Nouakchott','Indian/Comoro','Africa/Djibouti','Africa/Mogadishu')
+           AND COALESCE(json_extract(settings, '$.public_lang'), '') NOT IN ('de', 'en'));`,
+    ],
   ],
   register(app) {
     const { db, router } = app;
