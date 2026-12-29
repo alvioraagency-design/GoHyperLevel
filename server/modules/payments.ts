@@ -59,6 +59,8 @@ import {
   type TaxMode,
 } from '../services/invoice-model.js';
 import { archiveEinvoice, archiveFile, einvoiceOf, invoicePdfOf } from '../services/invoice-render.js';
+import { invoicePageToArabic, invoiceTitleAr } from '../services/invoice-page-ar.js';
+import { publicLang, type PublicLang } from '../core/public-lang.js';
 import { viesCheck } from '../services/vies.js';
 
 export type { LineItem };
@@ -114,7 +116,7 @@ export function invoiceOut(app: App, inv: Inv, extra: Record<string, unknown> = 
 
 // --- public page --------------------------------------------------------------------------------------------------------------------
 
-function invoiceHtml(app: App, inv: Inv) {
+function invoiceHtml(app: App, inv: Inv, lang: PublicLang = 'de') {
   const loc = app.location(inv.location_id)!;
   const s = invoiceSettings(app, inv.location_id);
   const d: DocSnapshot = docOf(app, inv);
@@ -172,7 +174,9 @@ function invoiceHtml(app: App, inv: Inv) {
 <style>.inv-scroll { overflow-x: auto; } @media (max-width: 560px) { .inv-items td, .inv-items th { padding: 8px 4px; font-size: 13px } }
 @media print { .noprint, #accept { display:none } body { background:#fff } .card { border:0; box-shadow:none } }</style>
 ${isQuote ? `<script>const a=document.getElementById('accept'); if(a) a.onclick=async()=>{ const r=await fetch('/api/public/invoices/${escapeHtml(inv.public_token)}/accept',{method:'POST'}); if(r.ok) location.reload(); };</script>` : ''}`;
-  return publicPage({ title: `${title} ${isDraftNumber(inv.number) ? '' : inv.number}`.trim(), body });
+  const pageTitle = `${title} ${isDraftNumber(inv.number) ? '' : inv.number}`.trim();
+  if (lang === 'ar') return publicPage({ title: invoiceTitleAr(pageTitle), body: invoicePageToArabic(body), lang: 'ar' });
+  return publicPage({ title: pageTitle, body });
 }
 
 // --- recurring invoices ----------------------------------------------------------------------------------------------------------------
@@ -808,7 +812,7 @@ export const paymentsModule: Module = {
     router.get('/i/:token', 'public', (ctx) => {
       const inv = db.get('SELECT * FROM invoices WHERE public_token = ?', ctx.params.token);
       if (!inv || inv.status === 'draft') return html(messagePage('Nicht gefunden', 'Dieses Dokument gibt es nicht.'), 404);
-      return html(invoiceHtml(app, parseInv(inv)));
+      return html(invoiceHtml(app, parseInv(inv), publicLang(app, inv.location_id, ctx.query.get('lang'))));
     });
     // The same document as a file: PDF and XRechnung from the public link (the token is the secret, like the page itself).
     const hits = new Map<string, number[]>();

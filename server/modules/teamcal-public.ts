@@ -3,6 +3,7 @@ import { HttpError, bad, html, notFound, num } from '../core/http.js';
 import type { Module } from '../core/app.js';
 import { trimHits } from '../core/limits.js';
 import { messagePage } from '../core/page.js';
+import { publicLang } from '../core/public-lang.js';
 import { addDaysYmd, ymdInTz } from '../core/time.js';
 import { busyFor, computeSlots, getCalendarBySlug, type CalendarRow } from './calendars.js';
 import { getConfig, hasConfig, hostNames, parseJsonSafe, slotsOfDay } from '../services/teamcal-engine.js';
@@ -38,10 +39,10 @@ export const teamCalPublicModule: Module = {
     const base = (s: string) => `${app.baseUrl()}${s}`;
 
     // --- the booking page -------------------------------------------------------------------------------------------
-    app.services.teamcalPage = (cal: CalendarRow, embed: boolean) => {
+    app.services.teamcalPage = (cal: CalendarRow, embed: boolean, ctx?: Ctx) => {
       if (!hasConfig(app, cal.id)) return undefined;
       const cfg = getConfig(app, cal.id);
-      return needsTeamPage(cfg) ? bookingPage(app, cal, cfg, { embed }) : undefined;
+      return needsTeamPage(cfg) ? bookingPage(app, cal, cfg, { embed, lang: publicLang(app, cal.location_id, ctx?.query.get('lang')) }) : undefined;
     };
 
     const activeCal = (slug: string): CalendarRow => {
@@ -113,7 +114,7 @@ export const teamCalPublicModule: Module = {
       const cal = calendarById(app, hold.calendar_id);
       if (!cal) return html(messagePage('Nicht gefunden', 'Diesen Kalender gibt es nicht mehr.'), 404);
       const sid = String(ctx.query.get('session_id') ?? '');
-      return html(paidPage(app, hold, cal, ctx.query.get('cancelled') === '1', /^cs_[A-Za-z0-9_]+$/.test(sid) ? sid : ''));
+      return html(paidPage(app, hold, cal, ctx.query.get('cancelled') === '1', /^cs_[A-Za-z0-9_]+$/.test(sid) ? sid : '', publicLang(app, cal.location_id, ctx.query.get('lang'))));
     });
 
     router.get('/api/public/team-calendars/hold/:token', 'public', async (ctx) => {
@@ -145,11 +146,11 @@ export const teamCalPublicModule: Module = {
       if (!cal) throw notFound();
       return { a, cal };
     };
-    app.services.teamcalManagePage = (a: any, cal: CalendarRow) => {
+    app.services.teamcalManagePage = (a: any, cal: CalendarRow, ctx?: Ctx) => {
       if (!hasConfig(app, cal.id)) return undefined;
       const hostIds = parseJsonSafe<string[]>(a.host_ids, []);
       const hosts = hostNames(app, hostIds.length ? hostIds : a.assignee_id ? [a.assignee_id] : []).map((h) => h.name);
-      return managePage(app, a, cal, getConfig(app, cal.id), hosts);
+      return managePage(app, a, cal, getConfig(app, cal.id), hosts, publicLang(app, cal.location_id, ctx?.query.get('lang')));
     };
 
     router.get('/api/public/team-calendars/manage/:token/slots', 'public', (ctx) => {
@@ -180,7 +181,7 @@ export const teamCalPublicModule: Module = {
         const c = db.get<{ slug: string }>('SELECT slug FROM calendars WHERE id = ? AND location_id = ? AND active = 1', o.calendar_id, r.location_id);
         if (c) slugs[o.calendar_id] = c.slug;
       }
-      return html(routingPage({ ...r, options: options.filter((o) => slugs[o.calendar_id]) }, slugs, ctx.query.get('embed') === '1'));
+      return html(routingPage({ ...r, options: options.filter((o) => slugs[o.calendar_id]) }, slugs, ctx.query.get('embed') === '1', publicLang(app, r.location_id, ctx.query.get('lang'))));
     });
 
     // --- waiting list ------------------------------------------------------------------------------------------------
@@ -190,7 +191,7 @@ export const teamCalPublicModule: Module = {
       const cal = calendarById(app, w.calendar_id);
       if (!cal) return html(messagePage('Nicht gefunden', 'Diesen Kalender gibt es nicht mehr.'), 404);
       const state = w.status === 'booked' ? 'booked' : w.status === 'offered' && (!w.offer_expires_at || w.offer_expires_at > new Date().toISOString()) ? 'offer' : 'expired';
-      return html(waitlistPage(app, w, cal, state));
+      return html(waitlistPage(app, w, cal, state, publicLang(app, cal.location_id, ctx.query.get('lang'))));
     });
     router.post('/api/public/team-calendars/waitlist/:token/book', 'public', async (ctx: Ctx) => {
       if (throttled(ctx.ip, 20)) throw new HttpError(429, 'Zu viele Versuche – bitte in ein paar Minuten noch einmal');

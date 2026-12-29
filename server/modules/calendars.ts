@@ -1,4 +1,5 @@
 import type { App, Module } from '../core/app.js';
+import { publicLang } from '../core/public-lang.js';
 import { parseJson, parseRows } from '../core/db.js';
 import { HttpError, bad, html, notFound, num, str, text } from '../core/http.js';
 import { jsonForScript, messagePage, noscriptNotice, publicPage } from '../core/page.js';
@@ -244,20 +245,22 @@ function icsFor(appt: any, cal: CalendarRow, locName: string) {
 }
 
 /** Visitor texts of the booking page (`?lang=` from the funnel page around it; German is the original). */
+/** Visitor texts of the page that manages one booking (cancel, add to calendar). */
+const MANAGE_TEXT = {
+  de: { title: 'Termin verwalten', status: 'Status', cancelled: 'abgesagt', confirmed: 'bestätigt', again: 'Neuen Termin buchen', ics: 'In Kalender eintragen', cancel: 'Termin absagen', noscript: '', sure: 'Termin wirklich absagen?', failed: 'Absagen ging nicht.' },
+  en: { title: 'Manage your appointment', status: 'Status', cancelled: 'cancelled', confirmed: 'confirmed', again: 'Book a new appointment', ics: 'Add to calendar', cancel: 'Cancel appointment', noscript: 'Please turn on JavaScript to cancel the appointment.', sure: 'Really cancel the appointment?', failed: 'Cancelling did not work.' },
+  ar: { title: 'إدارة موعدك', status: 'حالة الموعد', cancelled: 'اتلغى', confirmed: 'متأكد', again: 'احجز موعد جديد', ics: 'ضيفه على الكالندر', cancel: 'إلغاء الموعد', noscript: 'من فضلك فعّل JavaScript عشان تقدر تلغي الموعد.', sure: 'متأكد إنك عايز تلغي الموعد؟', failed: 'الإلغاء ما نفعش، حاول تاني.' },
+} as const;
 const BOOKING_TEXT = {
   de: { min: 'Minuten', noscript: '', loading: 'Lade freie Termine…', earlier: '← Früher', later: 'Später →', tz: 'Zeiten in deiner Zeitzone:', change: 'ändern', first: 'Vorname', last: 'Nachname', email: 'E-Mail', phone: 'Telefon', notes: 'Worum geht es?', consent: 'Ich bin einverstanden, dass meine Angaben zur Terminvereinbarung gespeichert werden.', book: 'Termin buchen', none: 'Keine freien Zeiten an diesem Tag.', noneAria: ' – keine freien Zeiten', err: 'Fehler', booked: 'Termin gebucht! ✅', mail: 'Eine Bestätigung kommt per E-Mail.', ics: 'In Kalender eintragen', at: ' Uhr', locale: 'de-DE' },
   en: { min: 'minutes', noscript: 'Please turn on JavaScript to book an appointment.', loading: 'Loading free times…', earlier: '← Earlier', later: 'Later →', tz: 'Times in your time zone:', change: 'change', first: 'First name', last: 'Last name', email: 'Email', phone: 'Phone', notes: 'What is it about?', consent: 'I agree that my details are stored to arrange the appointment.', book: 'Book appointment', none: 'No free times on this day.', noneAria: ' – no free times', err: 'Error', booked: 'Appointment booked! ✅', mail: 'A confirmation is on its way by email.', ics: 'Add to calendar', at: '', locale: 'en-GB' },
   ar: { min: 'دقيقة', noscript: 'من فضلك فعّل JavaScript عشان تقدر تحجز موعد.', loading: 'بنجهّز المواعيد المتاحة…', earlier: '→ أيام قبل', later: 'أيام بعد ←', tz: 'المواعيد بتوقيتك:', change: 'تغيير', first: 'الاسم', last: 'اسم العيلة', email: 'الإيميل (اختياري)', phone: 'رقم الموبايل (واتساب)', notes: 'حابب تقولنا حاجة قبل الموعد؟', consent: 'موافق إن بياناتي تتسجل عشان ترتيب الموعد.', book: 'احجز الموعد', none: 'مفيش مواعيد فاضية اليوم ده.', noneAria: ' – مفيش مواعيد فاضية', err: 'حصل خطأ، حاول تاني', booked: 'تم الحجز ✅', mail: 'هيوصلك تأكيد على الإيميل.', ics: 'ضيفه على الكالندر', at: '', locale: 'ar-EG-u-nu-latn' },
 } as const;
-const bookingLang = (v: unknown): keyof typeof BOOKING_TEXT => {
-  const l = String(v ?? '').split('-')[0].toLowerCase();
-  return l === 'ar' || l === 'en' ? l : 'de';
-};
 
 function bookingPage(app: App, cal: CalendarRow, embed: boolean, langIn = '', nextIn = '') {
   const loc = app.location(cal.location_id)!;
   const s = cal.settings;
-  const lang = bookingLang(langIn);
+  const lang = publicLang(app, cal.location_id, langIn);
   const T = BOOKING_TEXT[lang];
   // After booking inside a funnel: on to the funnel's next step (a path on this host only, never another site).
   const next = /^\/[A-Za-z0-9/_.~%-]*$/.test(nextIn) && !nextIn.startsWith('//') ? nextIn : '';
@@ -595,14 +598,17 @@ export const calendarsModule: Module = {
       const manage = app.services.teamcalManagePage?.(a, cal, ctx) as string | undefined;
       if (manage) return html(manage);
       const cancelled = a.status === 'cancelled';
+      const lang = publicLang(app, a.location_id, ctx.query.get('lang'));
+      const M = MANAGE_TEXT[lang];
+      const when = lang === 'de' ? formatInTz(a.start_at, cal.timezone) : new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { timeZone: cal.timezone, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(a.start_at));
       const body = `<div class="wrap"><div class="card">
         <h1>${escapeHtml(cal.name)}</h1>
-        <p>${escapeHtml(formatInTz(a.start_at, cal.timezone))} (${escapeHtml(cal.timezone)})</p>
-        <p>Status: <strong>${cancelled ? 'abgesagt' : 'bestätigt'}</strong></p>
-        ${cancelled ? `<a class="btn" href="/book/${escapeHtml(cal.slug)}">Neuen Termin buchen</a>` : `${noscriptNotice('den Termin abzusagen')}<div class="row"><a class="btn secondary" href="/book/ics/${escapeHtml(a.manage_token)}">In Kalender eintragen</a><button id="cancel" class="btn">Termin absagen</button></div>`}
+        <p>${escapeHtml(when)} (${escapeHtml(cal.timezone)})</p>
+        <p>${M.status}: <strong>${cancelled ? M.cancelled : M.confirmed}</strong></p>
+        ${cancelled ? `<a class="btn" href="/book/${escapeHtml(cal.slug)}${lang === 'de' ? '' : `?lang=${lang}`}">${M.again}</a>` : `${lang === 'de' ? noscriptNotice('den Termin abzusagen') : `<noscript><p class="error">${escapeHtml(M.noscript)}</p></noscript>`}<div class="row"><a class="btn secondary" href="/book/ics/${escapeHtml(a.manage_token)}">${M.ics}</a><button id="cancel" class="btn">${M.cancel}</button></div>`}
         <p id="msg" class="muted"></p></div></div>
-        <script>const b=document.getElementById('cancel'); if (b) b.onclick=async()=>{ if(!confirm('Termin wirklich absagen?'))return; const r=await fetch('/api/public/appointments/${escapeHtml(a.manage_token)}/cancel',{method:'POST'}); if(r.ok) location.reload(); else document.getElementById('msg').textContent='Absagen ging nicht.'; };</script>`;
-      return html(publicPage({ title: 'Termin verwalten', body, color: cal.color }));
+        <script>const T=${jsonForScript({ sure: M.sure, failed: M.failed })};const b=document.getElementById('cancel'); if (b) b.onclick=async()=>{ if(!confirm(T.sure))return; const r=await fetch('/api/public/appointments/${escapeHtml(a.manage_token)}/cancel',{method:'POST'}); if(r.ok) location.reload(); else document.getElementById('msg').textContent=T.failed; };</script>`;
+      return html(publicPage({ title: M.title, body, color: cal.color, lang }));
     });
     router.post('/api/public/appointments/:token/cancel', 'public', (ctx) => {
       const a = db.get('SELECT * FROM appointments WHERE manage_token = ?', ctx.params.token);

@@ -1,4 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { publicLang, type PublicLang } from '../core/public-lang.js';
+import { loginMailAr, portalTitleAr, portalToArabic } from '../services/portal-ar.js';
 import { join } from 'node:path';
 import type { LocationRow, Module } from '../core/app.js';
 import { parseJson } from '../core/db.js';
@@ -47,6 +49,8 @@ export interface Portal {
   favicon: string;
   welcome: string;
   support: string;
+  /** Page language of the members' area (core/public-lang.ts). */
+  lang?: PublicLang;
 }
 
 export interface Member {
@@ -218,7 +222,8 @@ export const portalModule: Module = {
         locationId: loc.id,
         loc,
         base: `/portal/${encodeURIComponent(row?.slug || loc.id)}`,
-        title: s.title || `${name} – Mitgliederbereich`,
+        title: s.title || (publicLang(app, loc.id) === 'ar' ? `${name} – منطقة الأعضاء` : `${name} – Mitgliederbereich`),
+        lang: publicLang(app, loc.id),
         name,
         color: [s.color, brand.color].find((c) => HEX.test(c ?? '')) ?? '#2563eb',
         logo: s.logo_url || brand.logo_url || loc.logo_url || '',
@@ -242,7 +247,8 @@ export const portalModule: Module = {
         ? `<div class="who">${links}<span class="name">${escapeHtml(opts.member.contact.first_name || opts.member.contact.email)}</span><form method="post" action="${p.base}/logout"><button class="linkbtn">Abmelden</button></form></div>`
         : '';
       const brand = p.logo ? `<img src="${escapeHtml(p.logo)}" alt="${escapeHtml(p.name)}">` : `<span class="mark">${escapeHtml(p.name.slice(0, 1).toUpperCase())}</span><span>${escapeHtml(p.name)}</span>`;
-      const doc = `<!doctype html>
+      const ar = p.lang === 'ar';
+      const doc0 = `<!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(opts.title === p.title ? p.title : `${opts.title} · ${p.title}`)}</title>
 <meta name="robots" content="noindex, nofollow"><meta name="referrer" content="same-origin"><meta name="theme-color" content="${p.color}">
@@ -251,12 +257,21 @@ ${p.favicon ? `<link rel="icon" href="${escapeHtml(p.favicon)}">` : ''}
 <body>${opts.preview ? '<div class="preview-flag">Vorschau – so sehen Mitglieder diese Lektion</div>' : ''}
 <header class="top"><div class="in"><a class="brand" href="${opts.preview ? '#' : p.base}">${brand}</a>${who}</div></header>
 <main>${opts.body}</main></body></html>`;
+      // Arabic: the page in Arabic, right to left, with the Arabic font of the app; arrows point the other way.
+      const doc = ar
+        ? portalToArabic(doc0)
+            .replace('<html lang="de">', '<html lang="ar" dir="rtl">')
+            .replace(`<title>${escapeHtml(opts.title === p.title ? p.title : `${opts.title} · ${p.title}`)}</title>`, `<title>${escapeHtml(opts.title === p.title ? p.title : `${portalTitleAr(opts.title)} · ${p.title}`)}</title>`)
+            .replace('</style>', `@font-face{font-family:"PGHL Cairo";src:url("/fonts/ar/cairo.woff2") format("woff2");font-weight:200 1000;font-display:swap}body{font-family:"PGHL Cairo",Tahoma,"Segoe UI","Noto Sans Arabic",system-ui,sans-serif}[dir=rtl] .prose blockquote{border-left:0;border-right:4px solid var(--brand);border-radius:10px 0 0 10px}[dir=rtl] .auth form{text-align:right}[dir=rtl] .arrow{transform:scaleX(-1)}</style>`)
+            .split(ICON.right).join(`<span class="arrow" style="display:inline-flex">${ICON.right}</span>`)
+            .split(ICON.left).join(`<span class="arrow" style="display:inline-flex">${ICON.left}</span>`)
+        : doc0;
       const r = html(doc, opts.status ?? 200);
       Object.assign(r.headers, {
         'cache-control': 'no-store',
         'x-frame-options': 'DENY',
         'content-security-policy':
-          "default-src 'none'; img-src * data:; media-src 'self' https: blob:; frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://www.loom.com; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+          `default-src 'none'; img-src * data:; media-src 'self' https: blob:; frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://www.loom.com; style-src 'unsafe-inline';${ar ? " font-src 'self';" : ''} form-action 'self'; base-uri 'none'; frame-ancestors 'none'`,
       });
       // Pages that bring script files of ours (video player, installable app): those files and this server only.
       if (opts.scripts?.length) r.headers['content-security-policy'] = r.headers['content-security-policy'].replace("default-src 'none';", "default-src 'none'; script-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self';");
@@ -298,16 +313,17 @@ ${p.favicon ? `<link rel="icon" href="${escapeHtml(p.favicon)}">` : ''}
       const raw = token(32);
       db.insert('member_login_tokens', { token_hash: sha256(raw), location_id: locationId, contact_id: contactId, email: contact.email, created_at: now(), expires_at: new Date(Date.now() + LINK_TTL_MS).toISOString(), ip, next });
       const link = `${portalUrl(app, locationId)}/auth?token=${encodeURIComponent(raw)}`;
+      const A = p.lang === 'ar' ? loginMailAr({ first: contact.first_name ?? '', title: p.title, link, name: p.name }) : null;
       const hello = contact.first_name ? `Hallo ${contact.first_name}` : 'Hallo';
-      const text = `${hello},\n\nhier ist dein Login-Link für „${p.title}“:\n${link}\n\nDer Link gilt 30 Minuten und funktioniert genau einmal. Wenn du ihn nicht angefordert hast, kannst du diese E-Mail ignorieren.\n\n${p.name}`;
-      const htmlMail = `<!doctype html><html><body style="margin:0;background:#f6f7fb;font-family:Arial,sans-serif;color:#0f172a">
+      const text = A ? A.text : `${hello},\n\nhier ist dein Login-Link für „${p.title}“:\n${link}\n\nDer Link gilt 30 Minuten und funktioniert genau einmal. Wenn du ihn nicht angefordert hast, kannst du diese E-Mail ignorieren.\n\n${p.name}`;
+      const htmlMail = `<!doctype html><html${A ? ' lang="ar" dir="rtl"' : ''}><body style="margin:0;background:#f6f7fb;font-family:Arial,sans-serif;color:#0f172a">
 <div style="max-width:520px;margin:0 auto;padding:32px 20px"><div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:28px">
 <h2 style="margin:0 0 12px;font-size:20px">${escapeHtml(p.title)}</h2>
-<p style="margin:0 0 20px;line-height:1.5">Hallo${contact.first_name ? ` ${escapeHtml(contact.first_name)}` : ''}, mit diesem Knopf meldest du dich an:</p>
-<p style="margin:0 0 22px"><a href="${escapeHtml(link)}" style="display:inline-block;background:${p.color};color:#fff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:10px">Jetzt anmelden</a></p>
-<p style="margin:0;font-size:13px;color:#64748b;line-height:1.5">Der Link gilt 30 Minuten und funktioniert genau einmal. Wenn du ihn nicht angefordert hast, ignoriere diese E-Mail einfach.</p>
+<p style="margin:0 0 20px;line-height:1.5">${A ? `${escapeHtml(A.hello)}، ${A.intro}` : `Hallo${contact.first_name ? ` ${escapeHtml(contact.first_name)}` : ''}, mit diesem Knopf meldest du dich an:`}</p>
+<p style="margin:0 0 22px"><a href="${escapeHtml(link)}" style="display:inline-block;background:${p.color};color:#fff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:10px">${A ? A.button : 'Jetzt anmelden'}</a></p>
+<p style="margin:0;font-size:13px;color:#64748b;line-height:1.5">${A ? A.note : 'Der Link gilt 30 Minuten und funktioniert genau einmal. Wenn du ihn nicht angefordert hast, ignoriere diese E-Mail einfach.'}</p>
 </div><p style="font-size:12px;color:#94a3b8;text-align:center">${escapeHtml(p.name)}</p></div></body></html>`;
-      const r = await mailer(p.loc, { to: contact.email, subject: `Dein Login-Link für ${p.title}`, text, html: htmlMail });
+      const r = await mailer(p.loc, { to: contact.email, subject: A ? A.subject : `Dein Login-Link für ${p.title}`, text, html: htmlMail });
       logActivity(app, locationId, contactId, 'portal.login_link', 'Login-Link für den Mitgliederbereich gesendet');
       return { status: r.status, link };
     };

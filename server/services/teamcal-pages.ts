@@ -5,6 +5,12 @@ import { centsToMoney } from '../core/util.js';
 import { formatInTz } from '../core/time.js';
 import type { CalendarRow } from '../modules/calendars.js';
 import { durationChoices, guestsAllowed, mayChange, multiAllowed, VIDEO_LABEL, type TeamCalConfig } from './teamcal-model.js';
+import { TEAMCAL_TITLE_AR, teamcalToArabic } from './teamcal-pages-ar.js';
+import type { PublicLang } from '../core/public-lang.js';
+
+/** Page language: Arabic visitors get the page put into Arabic (services/teamcal-pages-ar.ts); German stays the original. */
+const finish = (lang: PublicLang | undefined, title: string, body: string) => (lang === 'ar' ? { title: TEAMCAL_TITLE_AR[title] ?? title, body: teamcalToArabic(body), lang } : { title, body, lang: 'de' });
+const when = (at: string, tz: string, lang?: PublicLang) => (lang === 'ar' ? new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(at)) : formatInTz(at, tz));
 
 /**
  * The public pages of the Team-Kalender, rendered on the server like the plain booking page: booking (with questions, price,
@@ -98,7 +104,7 @@ const money = (c: number, cur: string) => centsToMoney(c, cur);
 const nl = (s: string) => escapeHtml(s).replace(/\n/g, '<br>');
 
 /** The booking page of a team calendar. */
-export function bookingPage(app: App, cal: CalendarRow, cfg: TeamCalConfig, o: { embed: boolean }): string {
+export function bookingPage(app: App, cal: CalendarRow, cfg: TeamCalConfig, o: { embed: boolean; lang?: PublicLang }): string {
   const loc = app.location(cal.location_id)!;
   const s = cal.settings;
   const pay = cfg.payment;
@@ -269,11 +275,12 @@ $('step2').onsubmit = function (e) {
 picker.load();
 })();
 </script>`;
-  return publicPage({ title: `${cal.name} – ${loc.name}`, body, color: cal.color, embed: o.embed });
+  const f = finish(o.lang, `${cal.name} – ${loc.name}`, body);
+  return publicPage({ title: f.title, body: f.body, color: cal.color, embed: o.embed, lang: f.lang });
 }
 
 /** The page of a booked appointment: details, link, add to calendar, reschedule, cancel (with the calendar's rules). */
-export function managePage(app: App, appt: any, cal: CalendarRow, cfg: TeamCalConfig, hosts: string[]): string {
+export function managePage(app: App, appt: any, cal: CalendarRow, cfg: TeamCalConfig, hosts: string[], lang?: PublicLang): string {
   const cancelled = appt.status === 'cancelled';
   const started = Date.parse(appt.start_at) <= Date.now();
   const canCancel = !cancelled && !started && cfg.allow_cancel && mayChange(cfg.cancel_cutoff_hours, appt.start_at);
@@ -289,7 +296,7 @@ export function managePage(app: App, appt: any, cal: CalendarRow, cfg: TeamCalCo
   const body = `
 <main class="wrap tc" id="main"><div class="card">
   <h1 id="title" tabindex="-1">${escapeHtml(cal.name)}</h1>
-  <p><strong>${escapeHtml(formatInTz(appt.start_at, cal.timezone))}</strong> <span class="muted">(${escapeHtml(cal.timezone)})</span></p>
+  <p><strong>${escapeHtml(when(appt.start_at, cal.timezone, lang))}</strong> <span class="muted">(${escapeHtml(cal.timezone)})</span></p>
   <p>Status: <span class="status ${cancelled ? 'off' : 'ok'}">${cancelled ? 'abgesagt' : appt.status === 'confirmed' ? 'bestätigt' : escapeHtml(appt.status)}</span></p>
   ${hosts.length && cfg.show_hosts ? `<p>Mit ${escapeHtml(hosts.join(' und '))}</p>` : ''}
   ${appt.meeting_url && !cancelled ? `<p><a class="btn" href="${escapeHtml(/^https?:\/\//.test(appt.meeting_url) ? appt.meeting_url : '#')}" target="_blank" rel="noopener">${/^https?:\/\//.test(appt.meeting_url) ? 'Zum Video-Gespräch' : escapeHtml(appt.meeting_url)}</a></p>` : ''}
@@ -334,15 +341,16 @@ if ($('move')) {
 }
 })();
 </script>`;
-  return publicPage({ title: 'Termin verwalten', body, color: cal.color });
+  const f = finish(lang, 'Termin verwalten', body);
+  return publicPage({ title: f.title, body: f.body, color: cal.color, lang: f.lang });
 }
 
 /** After Stripe: waits for the payment to be confirmed, then shows the booked appointment. */
-export function paidPage(app: App, hold: { token: string; start_at: string }, cal: CalendarRow, cancelled: boolean, sessionId: string): string {
+export function paidPage(app: App, hold: { token: string; start_at: string }, cal: CalendarRow, cancelled: boolean, sessionId: string, lang?: PublicLang): string {
   const body = `
 <main class="wrap tc" id="main"><div class="card">
   <h1 id="title" tabindex="-1">${escapeHtml(cal.name)}</h1>
-  <p><strong>${escapeHtml(formatInTz(hold.start_at, cal.timezone))}</strong> <span class="muted">(${escapeHtml(cal.timezone)})</span></p>
+  <p><strong>${escapeHtml(when(hold.start_at, cal.timezone, lang))}</strong> <span class="muted">(${escapeHtml(cal.timezone)})</span></p>
   <div id="state" role="status" aria-live="polite" tabindex="-1">${cancelled ? 'Die Zahlung wurde abgebrochen.' : 'Wir bestätigen deine Zahlung …'}</div>
   <p class="nav" id="actions"></p>
 </div></main>${CSS}
@@ -369,11 +377,12 @@ function poll() {
 poll();
 })();
 </script>`;
-  return publicPage({ title: 'Zahlung', body, color: cal.color });
+  const f = finish(lang, 'Zahlung', body);
+  return publicPage({ title: f.title, body: f.body, color: cal.color, lang: f.lang });
 }
 
 /** A routing form: one question, each answer leads to a calendar. */
-export function routingPage(r: { slug: string; name: string; question: string; intro: string; color: string; options: { id: string; label: string; calendar_id: string }[] }, slugs: Record<string, string>, embed: boolean): string {
+export function routingPage(r: { slug: string; name: string; question: string; intro: string; color: string; options: { id: string; label: string; calendar_id: string }[] }, slugs: Record<string, string>, embed: boolean, lang?: PublicLang): string {
   const body = `
 <main class="wrap tc" id="main"><div class="card">
   <h1 id="title" tabindex="-1">${escapeHtml(r.name)}</h1>
@@ -394,15 +403,16 @@ document.getElementById('f').onsubmit = function (e) {
   location.href = '/book/' + c.dataset.cal + '?' + out.toString();
 };
 </script>`;
-  return publicPage({ title: r.name, body, color: r.color, embed });
+  const f = finish(lang, r.name, body);
+  return publicPage({ title: f.title, body: f.body, color: r.color, embed, lang: f.lang });
 }
 
 /** The offer of a freed seat: a button that books it. */
-export function waitlistPage(app: App, w: { token: string; start_at: string; status: string }, cal: CalendarRow, state: 'offer' | 'expired' | 'booked'): string {
+export function waitlistPage(app: App, w: { token: string; start_at: string; status: string }, cal: CalendarRow, state: 'offer' | 'expired' | 'booked', lang?: PublicLang): string {
   const body = `
 <main class="wrap tc" id="main"><div class="card">
   <h1 id="title" tabindex="-1">${escapeHtml(cal.name)}</h1>
-  <p><strong>${escapeHtml(formatInTz(w.start_at, cal.timezone))}</strong> <span class="muted">(${escapeHtml(cal.timezone)})</span></p>
+  <p><strong>${escapeHtml(when(w.start_at, cal.timezone, lang))}</strong> <span class="muted">(${escapeHtml(cal.timezone)})</span></p>
   ${state === 'offer' ? `<p>Ein Platz ist frei geworden. Wer zuerst bucht, bekommt ihn.</p>${noscriptNotice('den Platz zu buchen')}<div class="nav"><button type="button" id="book">Platz jetzt buchen</button></div>` : state === 'booked' ? '<p class="ok">Du hast den Platz gebucht – die Bestätigung kommt per E-Mail.</p>' : '<p>Das Angebot ist abgelaufen oder wurde schon benutzt.</p>'}
   <p class="live" id="msg" role="status" aria-live="polite"></p>
 </div></main>${CSS}
@@ -410,5 +420,6 @@ export function waitlistPage(app: App, w: { token: string; start_at: string; sta
 var b = document.getElementById('book');
 if (b) b.onclick = function () { b.disabled = true; fetch('/api/public/team-calendars/waitlist/' + ${jsonForScript(w.token)} + '/book', { method: 'POST' }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); }).then(function (x) { var m = document.getElementById('msg'); if (x.ok && x.j.checkout_url) { m.textContent = 'Weiter zur Zahlung …'; location.href = x.j.checkout_url; } else if (x.ok) { m.textContent = 'Gebucht! Die Bestätigung kommt per E-Mail.'; if (x.j.manageUrl) { var a = document.createElement('a'); a.href = x.j.manageUrl; a.className = 'btn secondary'; a.textContent = 'Termin verwalten'; m.appendChild(document.createElement('br')); m.appendChild(a); } } else { b.disabled = false; m.textContent = x.j.error || 'Der Platz ist leider nicht mehr frei.'; m.style.color = '#b91c1c'; } }); };
 </script>`;
-  return publicPage({ title: 'Platz frei', body, color: cal.color });
+  const f = finish(lang, 'Platz frei', body);
+  return publicPage({ title: f.title, body: f.body, color: cal.color, lang: f.lang });
 }
