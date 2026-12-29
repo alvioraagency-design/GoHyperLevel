@@ -179,3 +179,7 @@
 .tpl-frame-wrap .preview-frame { height: 68vh; height: 68dvh; }
 .tpl-side { position: sticky; top: 0; }
 .tpl-notes li { margin-bottom: 6px; }
+.fx-panel { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+.fx-panel > summary { cursor: pointer; font-weight: 600; }
+.fx-panel h4 { margin: 14px 0 4px; color: var(--muted); }
+.fx-panel textarea { width: 100%; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }

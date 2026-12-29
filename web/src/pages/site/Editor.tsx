@@ -104,6 +104,7 @@ export function SiteEditor({ page, funnel, onSaved, endpoints, extra, component,
       components: components.data ?? [],
       pages: (funnel.pages ?? []).map((p: any) => ({ id: p.id, name: p.name, slug: p.slug })),
       colors: design.data?.tokens?.colors ?? {},
+      fonts: design.data?.fonts ?? [],
     }),
     [funnel.id, funnel.pages, forms.data, calendars.data, products.data, collections.data, components.data, design.data],
   );

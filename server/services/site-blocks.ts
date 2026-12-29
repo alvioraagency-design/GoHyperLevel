@@ -6,6 +6,7 @@ import { getForm, renderForm } from '../modules/forms.js';
 import { cssUrl, videoEmbed } from './markdown.js';
 import { resolveHref, safeUrl } from './site-url.js';
 import { pt, ptList } from './public-text.js';
+import { fxClass } from './site-fx.js';
 import { Rules, cid, colorCss, colorHex, contrast, hideClasses, readableOn, type Tokens } from './site-style.js';
 
 /**
@@ -163,7 +164,7 @@ export function styleOf(env: BlockEnv, b: Block, bare: boolean): { style: string
   } else st.push(`padding:${clamp(b.padding, 0, 200, 48)}px 0`);
   if (b.radius !== undefined && b.radius !== '') st.push(`border-radius:${clamp(b.radius, 0, 64, 0)}px`);
   if (['sm', 'md', 'lg'].includes(b.shadow)) st.push(`box-shadow:var(--sh-${b.shadow})`);
-  const cls = [hideClasses(b.hide), fsClass(env, b.id, b.fs)].filter(Boolean).join(' ');
+  const cls = [hideClasses(b.hide), fsClass(env, b.id, b.fs), fxClass(env, b)].filter(Boolean).join(' ');
   const a = anchorOf(b.anchor);
   return { style: st.join(';'), cls, id: a };
 }

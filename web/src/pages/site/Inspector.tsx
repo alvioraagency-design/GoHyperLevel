@@ -157,6 +157,92 @@ export interface InspectorProps {
   onEditComponent(): void;
 }
 
+/** Finer design (server/services/site-fx.ts): font, gradient, buttons, entrance animation, hover, own CSS. */
+const BUTTONY = new Set(['button', 'hero', 'cta', 'pricing', 'form', 'mobile_bar', 'store_product', 'product']);
+function FxPanel({ node, patch, kind }: { node: Block; patch: (p: Patch) => void; kind: string }) {
+  const t = useT('sites');
+  const site = useSite();
+  const fx: Record<string, any> = node.fx ?? {};
+  const setFx = (p: Record<string, any>) => {
+    const next = clean({ ...fx, ...p });
+    patch({ fx: Object.keys(next).length ? next : undefined });
+  };
+  const btn = fx.btn ?? {};
+  const grad = fx.grad;
+  const hasButtons = kind !== 'block' || BUTTONY.has(node.type);
+  return (
+    <details className="fx-panel" open={!!node.fx}>
+      <summary>{t('Mehr Design (Schrift, Verlauf, Buttons, Animation)')}</summary>
+      <h4 className="small">{t('Schrift')}</h4>
+      <div className="grid2">
+        <Field label={t('Schriftart')}>
+          <Select value={fx.font ?? ''} onChange={(v) => setFx({ font: v || undefined })} options={[['', t('Wie Design')], ...(site.fonts ?? []).map((f) => [f.key, f.label] as [string, string])]} />
+        </Field>
+        <Field label={t('Stärke')}>
+          <Select value={String(fx.weight ?? '')} onChange={(v) => setFx({ weight: v ? Number(v) : undefined })} options={[['', t('Standard')], ['300', '300'], ['400', '400'], ['500', '500'], ['600', '600'], ['700', '700'], ['800', '800'], ['900', '900']]} />
+        </Field>
+        <Field label={t('Zeilenhöhe')}>
+          <Num value={fx.lh} min={0.8} max={3} placeholder="1.6" label={t('Zeilenhöhe')} onChange={(v) => setFx({ lh: v })} />
+        </Field>
+        <Field label={t('Buchstabenabstand (px)')}>
+          <Num value={fx.ls} min={-5} max={20} placeholder="0" label={t('Buchstabenabstand (px)')} onChange={(v) => setFx({ ls: v })} />
+        </Field>
+      </div>
+      <h4 className="small">{t('Farbverlauf als Hintergrund')}</h4>
+      <div className="grid3">
+        <Field label={t('Von')}>
+          <ColorField value={grad?.a} onChange={(v) => setFx({ grad: v ? { a: v, b: grad?.b ?? v, deg: grad?.deg ?? 135 } : undefined })} none={t('Keiner')} />
+        </Field>
+        <Field label={t('Nach')}>
+          <ColorField value={grad?.b} onChange={(v) => setFx({ grad: grad?.a && v ? { ...grad, b: v } : grad })} none={t('Keiner')} />
+        </Field>
+        <Field label={t('Winkel (°)')}>
+          <Num value={grad?.deg} min={0} max={360} placeholder="135" label={t('Winkel (°)')} onChange={(v) => setFx({ grad: grad ? { ...grad, deg: v ?? 135 } : undefined })} />
+        </Field>
+      </div>
+      {hasButtons && (
+        <>
+          <h4 className="small">{t('Buttons')}</h4>
+          <div className="grid2">
+            <Field label={t('Button-Farbe')}>
+              <ColorField value={btn.bg} onChange={(v) => setFx({ btn: { ...btn, bg: v || undefined } })} none={t('Wie Design')} />
+            </Field>
+            <Field label={t('Button-Text')}>
+              <ColorField value={btn.color} onChange={(v) => setFx({ btn: { ...btn, color: v || undefined } })} none={t('Automatisch')} />
+            </Field>
+            <Field label={t('Ecken (px)')}>
+              <Num value={btn.radius} min={0} max={60} label={t('Eckenradius')} onChange={(v) => setFx({ btn: { ...btn, radius: v } })} />
+            </Field>
+            <Field label={t('Größe')}>
+              <Select value={btn.size ?? ''} onChange={(v) => setFx({ btn: { ...btn, size: v || undefined } })} options={[['', t('Standard')], ['sm', t('Klein')], ['md', t('Mittel')], ['lg', t('Groß')]]} />
+            </Field>
+          </div>
+          <Check checked={!!btn.full} onChange={(v) => setFx({ btn: { ...btn, full: v || undefined } })} label={t('Button über die ganze Breite')} />
+        </>
+      )}
+      <h4 className="small">{t('Bewegung')}</h4>
+      <div className="grid3">
+        <Field label={t('Beim Erscheinen')}>
+          <Select
+            value={fx.anim ?? ''}
+            onChange={(v) => setFx({ anim: v || undefined, delay: v ? fx.delay : undefined })}
+            options={[['', t('Keine')], ['fade', t('Einblenden')], ['fade-up', t('Von unten')], ['fade-down', t('Von oben')], ['zoom', t('Heranzoomen')], ['slide-start', t('Von der Seite (Anfang)')], ['slide-end', t('Von der Seite (Ende)')]]}
+          />
+        </Field>
+        <Field label={t('Verzögerung (ms)')}>
+          <Num value={fx.delay} min={0} max={2000} placeholder="0" label={t('Verzögerung (ms)')} onChange={(v) => setFx({ delay: v })} />
+        </Field>
+        <Field label={t('Mit der Maus darüber')}>
+          <Select value={fx.hover ?? ''} onChange={(v) => setFx({ hover: v || undefined })} options={[['', t('Nichts')], ['lift', t('Anheben')], ['grow', t('Vergrößern')], ['glow', t('Leuchten')]]} />
+        </Field>
+      </div>
+      <Field label={t('Eigenes CSS (nur Eigenschaften, z. B. border: 2px dashed red;)')}>
+        <textarea rows={3} dir="ltr" value={fx.css ?? ''} onChange={(e) => setFx({ css: e.target.value || undefined })} placeholder="box-shadow: 0 10px 30px rgba(0,0,0,.15);" />
+      </Field>
+    </details>
+  );
+}
+
 export function Inspector(p: InspectorProps) {
   const t = useT('sites');
   const [tab, setTab] = useState('content');
@@ -287,6 +373,10 @@ export function Inspector(p: InspectorProps) {
             </Field>
           </div>
           <BorderField node={node} patch={set} />
+          <Field label={t('Hintergrund-Video (Link zu einer .mp4-Datei)')} hint={t('Läuft stumm in Schleife hinter dem Abschnitt; das Hintergrundbild ist das Vorschaubild.')}>
+            <Input value={node.bg_video ?? ''} onChange={(v) => set({ bg_video: v.trim() || undefined })} placeholder="https://…/video.mp4" />
+          </Field>
+          <FxPanel node={node} patch={set} kind={kind} />
         </>
       );
     if (kind === 'row')
@@ -321,6 +411,7 @@ export function Inspector(p: InspectorProps) {
             </Field>
           </div>
           <BorderField node={node} patch={set} />
+          <FxPanel node={node} patch={set} kind={kind} />
           <Check checked={!!node.sticky} onChange={(v) => set({ sticky: v || undefined })} label={t('Beim Scrollen mitlaufen (nur Desktop)')} />
         </>
       );
@@ -347,6 +438,7 @@ export function Inspector(p: InspectorProps) {
             <Select value={node.shadow ?? ''} onChange={(v) => set({ shadow: v || undefined })} options={[['', t('Keiner')], ['sm', t('Dezent')], ['md', t('Mittel')], ['lg', t('Stark')]]} />
           </Field>
         </div>
+        <FxPanel node={node} patch={set} kind={kind} />
       </>
     );
   })();

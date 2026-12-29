@@ -3,6 +3,7 @@ import { id as newId } from '../core/util.js';
 import { escapeHtml } from '../core/template.js';
 import { BG_URL, fsClass, onBg, renderBlocks, safeUrl, type Block, type BlockDef, type BlockEnv, type BlockRegistry } from './site-blocks.js';
 import { cid, colorCss, colorHex, hideClasses, isColor, readableOn, type Breakpoint } from './site-style.js';
+import { cleanFx, fxClass } from './site-fx.js';
 
 /**
  * Site builder: nested layout – section → row → columns (1–4) → blocks.
@@ -67,6 +68,11 @@ function cleanCommon(src: Record<string, any>, out: Record<string, any>) {
     else delete out.anchor;
   }
   for (const k of ['bg', 'color']) if (src[k] !== undefined && src[k] !== '' && !isColor(src[k])) delete out[k];
+  if (src.fx !== undefined) {
+    const fx = cleanFx(src.fx);
+    if (fx) out.fx = fx;
+    else delete out.fx;
+  }
   if (src.shadow !== undefined && !['none', 'sm', 'md', 'lg'].includes(src.shadow)) delete out.shadow;
 }
 
@@ -89,6 +95,8 @@ function cleanCol(c: any, count: { n: number }, n: number): Record<string, any> 
   if (hide) out.hide = hide;
   const fs = cleanFs(c?.fs);
   if (fs) out.fs = fs;
+  const fx = cleanFx(c?.fx);
+  if (fx) out.fx = fx;
   const r: Record<string, any> = {};
   for (const bp of ['tablet', 'phone']) {
     const span = optInt(c?.r?.[bp]?.span, 1, 12);
@@ -129,6 +137,8 @@ function cleanSection(s: any, count: { n: number }): Record<string, any> {
     delete out.bg_image;
     delete out.bg_overlay;
   }
+  if (typeof s?.bg_video === 'string' && /^https:\/\/[^\s"'<>]+\.(mp4|webm)(\?[^\s"'<>]*)?$/i.test(s.bg_video.trim())) out.bg_video = s.bg_video.trim().slice(0, 1000);
+  else delete out.bg_video;
   const border = cleanBorder(s?.border);
   if (border) out.border = border;
   else delete out.border;
@@ -210,7 +220,7 @@ const spanRule = (cls: string, n: number) => `.${cls}{--s:${n}}`;
 function renderSection(env: BlockEnv, s: Block): string {
   const c = cid(s.id);
   const st: string[] = [];
-  const cls = ['sec', hideClassesOf(s)];
+  const cls = ['sec', hideClassesOf(s), fxClass(env, s)];
   const vars: Record<string, string> = { '--mw': WIDTHS[Object.hasOwn(WIDTHS, s.width) ? s.width : 'normal'] };
   const py = int(s.pad_y, 0, 240, 64);
   const px = int(s.pad_x, 0, 120, 20);
@@ -251,7 +261,14 @@ function renderSection(env: BlockEnv, s: Block): string {
   const label = s.name ? ` aria-label="${escapeHtml(String(s.name).slice(0, 80))}"` : '';
   const style = [...Object.entries(vars).map(([k, v]) => `${k}:${v}`), ...st].join(';');
   const rows = (Array.isArray(s.rows) ? s.rows : []).map((r: any) => renderRow(env, r)).join('');
-  return `<section class="${cls.filter(Boolean).join(' ')}"${anchor}${label} style="${escapeHtml(style)}"><div class="sin">${rows}</div></section>`;
+  // A muted, looping video behind the section (an .mp4/.webm address); the background image stays as its poster.
+  const vid = typeof s.bg_video === 'string' && /^https:\/\/[^\s"'<>]+\.(mp4|webm)(\?[^\s"'<>]*)?$/i.test(s.bg_video) ? s.bg_video : '';
+  if (vid) {
+    cls.push('hasv');
+    env.rules.once('sec-video', 'desktop', `.sec.hasv{overflow:hidden}.sec>.bgv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;pointer-events:none}.sec.hasv>.sin{z-index:1}.sec.hasv.ov::before{z-index:1}.sec.hasv.ov>.sin{z-index:2}@media (prefers-reduced-motion:reduce){.sec>.bgv{display:none}}`);
+  }
+  const video = vid ? `<video class="bgv" src="${escapeHtml(vid)}" autoplay muted loop playsinline preload="metadata" aria-hidden="true"${s.bg_image ? ` poster="${escapeHtml(safeUrl(s.bg_image))}"` : ''}></video>` : '';
+  return `<section class="${cls.filter(Boolean).join(' ')}"${anchor}${label} style="${escapeHtml(style)}">${video}<div class="sin">${rows}</div></section>`;
 }
 
 const hideClassesOf = (x: Block) => hideClasses(x.hide);
@@ -302,6 +319,8 @@ function renderCol(env: BlockEnv, col: any, n: number): string {
   if (b && int(b.w, 0, 12, 0) > 0) st.push(`border:${int(b.w, 0, 12, 0)}px ${BORDER_STYLES.includes(b.style) ? b.style : 'solid'} ${colorCss(b.color, 'var(--line)')}`);
   const fz = fsClass(env, col?.id, col?.fs);
   if (fz) cls.push(fz);
+  const fxc = fxClass(env, col ?? {});
+  if (fxc) cls.push(fxc);
   return `<div class="${cls.filter(Boolean).join(' ')}"${st.length ? ` style="${escapeHtml(st.join(';'))}"` : ''}>${renderBlocks(env, col?.blocks ?? [], { bare: true })}</div>`;
 }
 

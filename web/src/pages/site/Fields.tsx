@@ -17,6 +17,8 @@ export interface SiteData {
   pages: { id: string; name: string; slug: string }[];
   /** Colour tokens of the site (name → hex), for the swatches. */
   colors: Record<string, string>;
+  /** Font stacks the site can use (key, label), for an element's own font. */
+  fonts?: { key: string; label: string }[];
 }
 export const SiteCtx = createContext<SiteData>({ funnelId: '', forms: [], calendars: [], products: [], collections: [], components: [], pages: [], colors: {} });
 export const useSite = () => useContext(SiteCtx);
