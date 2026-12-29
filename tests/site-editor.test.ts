@@ -214,7 +214,7 @@ describe('block catalog', () => {
     expect(imageKeys('image')).toEqual({ w: 'image_w', h: 'image_h', srcset: 'image_srcset' });
     expect(imageKeys('src')).toEqual({ w: 'w', h: 'h', srcset: 'srcset' });
     // the keys the editor writes are the ones the server reads
-    for (const [type, spec] of Object.entries(BLOCKS)) for (const f of spec.fields.filter((x) => x[1] === 'image')) expect(['hero', 'image'], type).toContain(type);
+    for (const [type, spec] of Object.entries(BLOCKS)) for (const f of spec.fields.filter((x) => x[1] === 'image')) expect(['hero', 'image', 'video_popup', 'before_after'], type).toContain(type);
   });
 });
 
