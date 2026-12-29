@@ -215,7 +215,7 @@ export function SiteEditor({ page, funnel, onSaved, endpoints, extra, component,
     window.addEventListener('message', on);
     return () => window.removeEventListener('message', on);
   }, []);
-  const toolbarLabels = () => ({ up: t('Nach oben'), down: t('Nach unten'), dup: t('Duplizieren'), del: t('Entfernen'), parent: t('Ganzen Abschnitt wählen'), add: t('Abschnitt darunter einfügen'), ai: t('Mit KI umschreiben'), drop: t('Hier ablegen') });
+  const toolbarLabels = () => ({ move: t('Ziehen zum Verschieben'), into: t('In diese Spalte ablegen'), up: t('Nach oben'), down: t('Nach unten'), dup: t('Duplizieren'), del: t('Entfernen'), parent: t('Ganzen Abschnitt wählen'), add: t('Abschnitt darunter einfügen'), ai: t('Mit KI umschreiben'), drop: t('Hier ablegen') });
   useEffect(() => {
     frame.current?.contentWindow?.postMessage({ pghl: 'sel', id: selId ?? null, scroll: !fromPage.current, labels: toolbarLabels() }, '*');
     if (fromPage.current && selId) requestAnimationFrame(() => inspectorRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
@@ -402,7 +402,7 @@ export function SiteEditor({ page, funnel, onSaved, endpoints, extra, component,
     const pt = insertionPoint(blocks, afterId, 'block');
     place(copy, pt.container, pt.index);
   };
-  const dropAt = (targetId: string, where: 'before' | 'after') => {
+  const dropAt = (targetId: string, where: 'before' | 'after' | 'into') => {
     const d = lastDrag.current;
     lastDrag.current = null;
     setDrag(null);
@@ -413,7 +413,11 @@ export function SiteEditor({ page, funnel, onSaved, endpoints, extra, component,
     const off = where === 'after' ? 1 : 0;
     let c: Container;
     let index: number;
-    if (sectionish || kindOf(hit.node) !== 'block') {
+    const intoCol = kindOf(hit.node) === 'col' && !sectionish && !(d.what === 'node' && kindOf(find(blocks, d.id)?.node ?? {}) !== 'block');
+    if (intoCol) {
+      c = { kind: 'col', id: hit.node.id };
+      index = (hit.node.blocks ?? []).length;
+    } else if (sectionish || kindOf(hit.node) !== 'block') {
       const top = topOf(targetId);
       if (!top) return;
       c = { kind: 'root' };
@@ -487,7 +491,15 @@ export function SiteEditor({ page, funnel, onSaved, endpoints, extra, component,
         setSelId(d.id);
         setAi(true);
       }
-    } else if (d.pghl === 'drop' && (d.where === 'before' || d.where === 'after')) dropAt(d.id, d.where);
+    } else if (d.pghl === 'drop' && (d.where === 'before' || d.where === 'after' || d.where === 'into')) {
+      // An element moved on the page itself: the same as dragging it in the structure list.
+      if (typeof d.move === 'string') {
+        const m = find(blocks, d.move);
+        if (!m) return;
+        lastDrag.current = { what: 'node', id: d.move, kind: kindOf(m.node) };
+      }
+      dropAt(d.id, d.where);
+    }
   };
 
   const selNode = sel?.node;

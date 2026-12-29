@@ -197,4 +197,48 @@ export const MORE_BLOCKS: BlockDef[] = [
       return wrap(env, b, o.bare, `${h2(b.heading)}<div class="pb">${rows}</div>`);
     },
   },
+  {
+    type: 'counter',
+    // Counts up once when it comes into view (respects reduced motion); without the script the final number simply shows.
+    css: `.cnt{display:grid;gap:4px}.cnt b{font-size:clamp(2.2rem,5vw,3.4rem);line-height:1;color:var(--c-brand);font-variant-numeric:tabular-nums}.cnt span{opacity:.8}`,
+    render: (env, b, o) => {
+      const to = clamp(b.value, 0, 1e9, 0);
+      const dec = String(b.value ?? '').includes('.') ? 1 : 0;
+      const s = sid(b.id);
+      const prefix = escapeHtml(String(b.prefix ?? ''));
+      const suffix = escapeHtml(String(b.suffix ?? ''));
+      const shown = to.toLocaleString('en-US', { maximumFractionDigits: dec });
+      const script = `<script>(function(){var e=document.getElementById('cn_${s}');if(!e||matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window))return;var to=${to},d=${dec},n=e.querySelector('i');var io=new IntersectionObserver(function(x){if(!x[0].isIntersecting)return;io.disconnect();var t0=performance.now();function f(t){var p=Math.min(1,(t-t0)/1600),v=to*(1-Math.pow(1-p,3));n.textContent=v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});if(p<1)requestAnimationFrame(f)}n.textContent='0';requestAnimationFrame(f)});io.observe(e)})()</script>`;
+      return wrap(env, b, o.bare, `<div class="cnt" id="cn_${s}"><b>${prefix}<i style="font-style:normal">${shown}</i>${suffix}</b>${b.label ? `<span>${escapeHtml(String(b.label))}</span>` : ''}</div>${env.preview ? '' : script}`);
+    },
+  },
+  {
+    type: 'call',
+    css: `.call{display:inline-flex;align-items:center;gap:.6em;padding:.8em 1.4em;border-radius:999px;background:var(--c-brand);color:#fff;font-weight:700;text-decoration:none}.call svg{flex:0 0 auto}.call small{display:block;font-weight:500;opacity:.85;font-size:.8em}`,
+    render: (env, b, o) => {
+      const phone = String(b.phone ?? '').replace(/[^\d+]/g, '').slice(0, 20);
+      if (!phone) return env.preview ? wrap(env, b, o.bare, '<p class="muted">—</p>') : '';
+      const label = escapeHtml(String(b.label || phone));
+      return wrap(env, b, o.bare, `<a class="call" href="tel:${phone}">${iconSvg('phone', 20)}<span>${label}${b.note ? `<small>${escapeHtml(String(b.note))}</small>` : ''}</span></a>`);
+    },
+  },
+  {
+    type: 'icon_box',
+    css: `.ibx{display:grid;gap:.6em}.ibx h3{margin:0}.ibx p{margin:0;opacity:.85}.ibx.side{grid-template-columns:auto 1fr;align-items:start;column-gap:1em}.ibx.side .ic{grid-row:span 3}`,
+    render: (env, b, o) => {
+      const color = colorCss(b.icon_color);
+      const ic = `<span class="ic bgd"${color ? ` style="color:${color};font-size:28px"` : ' style="font-size:28px"'}>${iconSvg(b.icon || 'star', 28)}</span>`;
+      const link = b.url && b.link_text ? `<a href="${escapeHtml(resolveHref(env, String(b.url)))}">${escapeHtml(String(b.link_text))} →</a>` : '';
+      return wrap(env, b, o.bare, `<div class="ibx${b.layout === 'side' ? ' side' : ''}">${ic}${b.title ? `<h3>${escapeHtml(String(b.title))}</h3>` : ''}${b.text ? `<p>${escapeHtml(String(b.text))}</p>` : ''}${link}</div>`);
+    },
+  },
+  {
+    type: 'image_box',
+    css: `.imx{display:grid;gap:.7em}.imx img{width:100%;height:auto;border-radius:var(--r-lg,16px);aspect-ratio:4/3;object-fit:cover}.imx h3,.imx p{margin:0}.imx p{opacity:.85}.imx .btn{justify-self:start}`,
+    render: (env, b, o) => {
+      const img = b.image ? imgTag(env, { src: b.image, alt: String(b.alt || b.title || ''), w: num(b.image_w, 0) || undefined, h: num(b.image_h, 0) || undefined }) : env.preview ? '<div style="aspect-ratio:4/3;background:var(--c-surface,#f3f4f6);border-radius:16px"></div>' : '';
+      const btn = b.button_text && b.button_url ? `<a class="btn" href="${escapeHtml(resolveHref(env, String(b.button_url)))}">${escapeHtml(String(b.button_text))}</a>` : '';
+      return wrap(env, b, o.bare, `<div class="imx">${img}${b.title ? `<h3>${escapeHtml(String(b.title))}</h3>` : ''}${b.text ? `<p>${escapeHtml(String(b.text))}</p>` : ''}${btn}</div>`);
+    },
+  },
 ];

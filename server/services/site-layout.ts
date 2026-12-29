@@ -359,7 +359,11 @@ function renderCol(env: BlockEnv, col: any, n: number): string {
   if (fz) cls.push(fz);
   const fxc = fxClass(env, col ?? {});
   if (fxc) cls.push(fxc);
-  return `<div class="${cls.filter(Boolean).join(' ')}"${st.length ? ` style="${escapeHtml(st.join(';'))}"` : ''}>${renderBlocks(env, col?.blocks ?? [], { bare: true })}</div>`;
+  // In the editor a column carries its id (it can be picked and dropped into) and an empty one shows where things go.
+  const eid = env.preview && /^[A-Za-z0-9_-]{1,40}$/.test(String(col?.id ?? '')) ? ` data-eid="${col.id}"` : '';
+  const inner = renderBlocks(env, col?.blocks ?? [], { bare: true });
+  const empty = env.preview && !(col?.blocks ?? []).length ? '<div class="pk-empty" aria-hidden="true">+</div>' : '';
+  return `<div class="${cls.filter(Boolean).join(' ')}"${eid}${st.length ? ` style="${escapeHtml(st.join(';'))}"` : ''}>${inner}${empty}</div>`;
 }
 
 export const SECTION_BLOCK: BlockDef = { type: 'section', css: LAYOUT_CSS, render: (env, b) => renderSection(env, b) };

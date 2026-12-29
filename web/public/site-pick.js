@@ -7,6 +7,8 @@
     '[data-eid]{cursor:pointer}' +
     '.pk-hover{outline:2px dashed #f97316!important;outline-offset:-2px}' +
     '.pk-sel{outline:2px solid #f97316!important;outline-offset:-2px}' +
+    '.pk-moving{opacity:.35}' +
+    '.pk-empty{min-height:64px;border:2px dashed #cbd5e1;border-radius:10px;display:grid;place-items:center;color:#94a3b8;font:600 22px/1 system-ui,sans-serif}' +
     '[contenteditable="true"]{outline:2px solid #16a34a!important;outline-offset:2px;cursor:text!important;background:rgba(22,163,74,.06)}' +
     '#pk-bar{position:absolute;z-index:2147483646;display:none;gap:2px;background:#f97316;border-radius:8px;padding:3px;box-shadow:0 6px 18px -6px rgba(0,0,0,.45);direction:ltr}' +
     '#pk-bar button{all:unset;cursor:pointer;color:#fff;font:600 13px/1 system-ui,sans-serif;width:28px;height:26px;display:grid;place-items:center;border-radius:6px}' +
@@ -82,6 +84,7 @@
       if (!el) return send({ pghl: 'noedit', id: o.getAttribute('data-eid') });
       if (editing && editing !== el) finish(true);
       editing = el;
+      if (o.hasAttribute('draggable')) o.removeAttribute('draggable');
       before = el.innerText;
       el.setAttribute('contenteditable', 'true');
       el.focus();
@@ -114,10 +117,10 @@
   }, true);
 
   // --- the toolbar on the selected element: up, down, duplicate, delete, whole section, new section below -------------------
-  var labels = { up: 'Up', down: 'Down', dup: 'Duplicate', del: 'Delete', parent: 'Section', add: 'Add section', ai: 'AI', drop: 'Drop here' };
+  var labels = { move: 'Drag to move', up: 'Up', down: 'Down', dup: 'Duplicate', del: 'Delete', parent: 'Section', add: 'Add section', ai: 'AI', drop: 'Drop here', into: 'Drop into this column' };
   var bar = document.createElement('div');
   bar.id = 'pk-bar';
-  var ACTS = [['up', '\u2191'], ['down', '\u2193'], ['dup', '\u29C9'], ['parent', '\u25A2'], ['add', '+'], ['ai', '\u2728'], ['del', '\u2715']];
+  var ACTS = [['move', '\u2817'], ['up', '\u2191'], ['down', '\u2193'], ['dup', '\u29C9'], ['parent', '\u25A2'], ['add', '+'], ['ai', '\u2728'], ['del', '\u2715']];
   ACTS.forEach(function (a) {
     var b = document.createElement('button');
     b.type = 'button';
@@ -126,6 +129,35 @@
     bar.appendChild(b);
   });
   var selEl = null;
+  // Moving an element on the page: drag the ⠿ handle (or the selected element itself) and drop it where the line shows.
+  var moving = null;
+  var handle = bar.querySelector('button[data-act="move"]');
+  handle.setAttribute('draggable', 'true');
+  handle.style.cursor = 'grab';
+  function startMove(e) {
+    if (!selEl || editing) return;
+    moving = selEl.getAttribute('data-eid');
+    if (e.dataTransfer) {
+      e.dataTransfer.effectAllowed = 'move';
+      try {
+        e.dataTransfer.setData('text/plain', 'pghl-move');
+        e.dataTransfer.setDragImage(selEl, 20, 20);
+      } catch (x) {}
+    }
+    selEl.classList.add('pk-moving');
+  }
+  function endMove() {
+    if (selEl) selEl.classList.remove('pk-moving');
+    moving = null;
+    line.style.display = 'none';
+  }
+  handle.addEventListener('dragstart', startMove);
+  handle.addEventListener('dragend', endMove);
+  document.addEventListener('dragstart', function (e) {
+    if (e.target === handle) return;
+    if (selEl && !editing && e.target && e.target.nodeType === 1 && (e.target === selEl || selEl.contains(e.target))) startMove(e);
+  });
+  document.addEventListener('dragend', endMove);
   function place() {
     if (!selEl || !selEl.isConnected) return (bar.style.display = 'none');
     var r = selEl.getBoundingClientRect();
@@ -163,20 +195,26 @@
     var el = document.elementFromPoint(e.clientX, e.clientY);
     var o = owner(el);
     if (!o) return null;
+    // nothing lands inside the element being moved
+    if (moving) {
+      var m = document.querySelector('[data-eid="' + moving + '"]');
+      if (m && (m === o || m.contains(o))) return null;
+    }
     var r = o.getBoundingClientRect();
+    if (o.classList.contains('col')) return { el: o, where: 'into', r: r };
     return { el: o, where: e.clientY < r.top + r.height / 2 ? 'before' : 'after', r: r };
   }
   document.addEventListener('dragover', function (e) {
     e.preventDefault();
-    if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+    if (e.dataTransfer) e.dataTransfer.dropEffect = moving ? 'move' : 'copy';
     var t = target(e);
     dropAt = t;
     if (!t) return (line.style.display = 'none');
     line.style.display = 'block';
-    line.firstChild.textContent = labels.drop;
+    line.firstChild.textContent = t.where === 'into' ? labels.into : labels.drop;
     line.style.left = window.scrollX + t.r.left + 'px';
     line.style.width = t.r.width + 'px';
-    line.style.top = window.scrollY + (t.where === 'before' ? t.r.top : t.r.bottom) - 2 + 'px';
+    line.style.top = window.scrollY + (t.where === 'before' ? t.r.top : t.where === 'into' ? t.r.top + t.r.height / 2 : t.r.bottom) - 2 + 'px';
   });
   document.addEventListener('dragleave', function (e) {
     if (!e.relatedTarget) line.style.display = 'none';
@@ -186,7 +224,8 @@
     line.style.display = 'none';
     var t = dropAt || target(e);
     dropAt = null;
-    if (t) send({ pghl: 'drop', id: t.el.getAttribute('data-eid'), where: t.where });
+    if (t) send({ pghl: 'drop', id: t.el.getAttribute('data-eid'), where: t.where, move: moving || undefined });
+    endMove();
   });
 
   // --- keys go to the editor (delete, duplicate, copy, paste, undo) unless a text is being edited ---------------------------
@@ -213,13 +252,14 @@
       }
     }
     var old = document.querySelectorAll('.pk-sel');
-    for (var i = 0; i < old.length; i++) old[i].classList.remove('pk-sel');
+    for (var i = 0; i < old.length; i++) old[i].classList.remove('pk-sel'), old[i].removeAttribute('draggable');
     selEl = null;
     if (!d.id) return place();
     var el = document.querySelector('[data-eid="' + String(d.id).replace(/[^A-Za-z0-9_-]/g, '') + '"]');
     if (!el) return place();
     el.classList.add('pk-sel');
     selEl = el;
+    if (!el.classList.contains('col')) el.setAttribute('draggable', 'true');
     requestAnimationFrame(place);
     if (d.scroll) {
       var r = el.getBoundingClientRect();
