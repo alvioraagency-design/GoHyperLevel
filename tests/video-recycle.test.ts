@@ -151,6 +151,8 @@ const item = async (jobId: string, kind: string) => (await items(jobId)).find((i
 const withBase = async <T>(base: string, fn: () => Promise<T>) => {
   const before = t.app.config.baseUrl;
   t.app.config.baseUrl = base;
+  // Over HTTPS the session cookie is a __Host- cookie (core/app.ts): sign in again, as a browser on the HTTPS address would.
+  if (base.startsWith('https://')) await t.api.post('/api/auth/login', { email: 'chef@example.com', password: 'geheim123' });
   try {
     return await fn();
   } finally {

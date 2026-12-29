@@ -149,7 +149,12 @@ function visitorArabic(): boolean {
  */
 const HOST_ONLY_COOKIES = new Set([SESSION_COOKIE, 'pghl_sso', 'pghl_signup']);
 function hostCookies(raw: Record<string, string>, https: boolean): Record<string, string> {
-  if (!https) return raw;
+  if (!https) {
+    // Plain HTTP (local use): either name works; the __Host- one comes from a time the address was HTTPS.
+    const out = { ...raw };
+    for (const name of HOST_ONLY_COOKIES) if (out[name] === undefined && raw[`__Host-${name}`] !== undefined) out[name] = raw[`__Host-${name}`];
+    return out;
+  }
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(raw)) if (!HOST_ONLY_COOKIES.has(k)) out[k] = v;
   for (const name of HOST_ONLY_COOKIES) if (raw[`__Host-${name}`] !== undefined) out[name] = raw[`__Host-${name}`];

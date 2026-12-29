@@ -252,6 +252,8 @@ describe('video studio (OpenShorts)', () => {
   it('verifies the per-job webhook and moves the job to its final state', async () => {
     const before = t.app.config.baseUrl;
     t.app.config.baseUrl = 'https://gh.example.com';
+    // Over HTTPS the session cookie is a __Host- cookie (core/app.ts): sign in again, as a browser on the HTTPS address would.
+    await t.api.post('/api/auth/login', { email: 'chef@example.com', password: 'geheim123' });
     try {
       const job = (await t.api.post('/api/video-studio/jobs', { url: 'https://youtu.be/webhook1', options: { subtitles: 'off', hook: false } })).data;
       expect(job.webhook).toBe(true);
@@ -342,6 +344,8 @@ describe('video studio (OpenShorts)', () => {
   it('falls back to a signed HyperLevel download link for OpenShorts versions without upload slots', async () => {
     const before = t.app.config.baseUrl;
     t.app.config.baseUrl = 'https://gh.example.com';
+    // Over HTTPS the session cookie is a __Host- cookie (core/app.ts): sign in again, as a browser on the HTTPS address would.
+    await t.api.post('/api/auth/login', { email: 'chef@example.com', password: 'geheim123' });
     const paths = fakeOs.paths;
     fakeOs.paths = paths.filter((p) => !p.startsWith('/api/uploads'));
     try {
@@ -440,6 +444,8 @@ describe('video studio (OpenShorts)', () => {
     };
     const before = t.app.config.baseUrl;
     t.app.config.baseUrl = 'https://gh.example.com';
+    // Over HTTPS the session cookie is a __Host- cookie (core/app.ts): sign in again, as a browser on the HTTPS address would.
+    await t.api.post('/api/auth/login', { email: 'chef@example.com', password: 'geheim123' });
     try {
       const date = new Date(Date.now() + 86400_000).toISOString();
       const r = await t.api.post(`/api/video-studio/clips/${clip.id}/schedule`, { integration_ids: ['int-x', 'int-yt'], type: 'schedule', date });
@@ -487,6 +493,8 @@ describe('video studio (OpenShorts)', () => {
     await t.api.put('/api/agency/social/channels/int-x', { location_id: loc });
     const before = t.app.config.baseUrl;
     t.app.config.baseUrl = 'https://gh.example.com';
+    // Over HTTPS the session cookie is a __Host- cookie (core/app.ts): sign in again, as a browser on the HTTPS address would.
+    await t.api.post('/api/auth/login', { email: 'chef@example.com', password: 'geheim123' });
     try {
       const clip = t.app.db.get(`SELECT id FROM video_clips WHERE status = 'ready' AND location_id = ? LIMIT 1`, loc)!;
       // A plain text post to YouTube stays refused …
@@ -601,6 +609,8 @@ describe('video studio (OpenShorts)', () => {
     t.app.services.socialPost = async (_l: string, input: any) => (seen.push(input), { id: 'sp-9', publish_at: new Date().toISOString() });
     const before = t.app.config.baseUrl;
     t.app.config.baseUrl = 'https://gh.example.com';
+    // Over HTTPS the session cookie is a __Host- cookie (core/app.ts): sign in again, as a browser on the HTTPS address would.
+    await t.api.post('/api/auth/login', { email: 'chef@example.com', password: 'geheim123' });
     try {
       const s = await tool('ghl_schedule_clip', { location_id: loc, clip_id: detail.data.clips[0].id, integration_ids: ['int-x'] });
       expect(s.error).toBe(false);

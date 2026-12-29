@@ -166,6 +166,8 @@ describe('fal.ai', () => {
 
   it('accepts a signed webhook and refuses forged ones', async () => {
     t.app.config.baseUrl = 'https://gh.example.com';
+    // Over HTTPS the session cookie is a __Host- cookie (core/app.ts): sign in again, as a browser on the HTTPS address would.
+    await t.api.post('/api/auth/login', { email: 'chef@example.com', password: 'geheim123' });
     resetFalJwks();
     const { publicKey, privateKey } = generateKeyPairSync('ed25519');
     const jwk = publicKey.export({ format: 'jwk' }) as any;
@@ -196,6 +198,8 @@ describe('fal.ai', () => {
 
   it('turns an unsigned callback into an immediate poll', async () => {
     t.app.config.baseUrl = 'https://gh.example.com';
+    // Over HTTPS the session cookie is a __Host- cookie (core/app.ts): sign in again, as a browser on the HTTPS address would.
+    await t.api.post('/api/auth/login', { email: 'chef@example.com', password: 'geheim123' });
     routes = falRoutes();
     const r = await create({ capability: 'image', connection_id: 'c-fal', model: 'fal-ai/flux/dev', prompt: 'ohne Signatur' });
     await svc().idle();
@@ -213,6 +217,8 @@ describe('fal.ai', () => {
 describe('kie.ai', () => {
   it('creates a market task, takes the callback and polls the record', async () => {
     t.app.config.baseUrl = 'https://gh.example.com';
+    // Over HTTPS the session cookie is a __Host- cookie (core/app.ts): sign in again, as a browser on the HTTPS address would.
+    await t.api.post('/api/auth/login', { email: 'chef@example.com', password: 'geheim123' });
     let state = 'generating';
     routes = [
       (u: URL, c: Call) => (u.pathname === '/api/v1/jobs/createTask' && c.method === 'POST' ? json({ code: 200, msg: 'success', data: { taskId: 'task-9' } }) : undefined),
@@ -303,6 +309,8 @@ describe('Replicate', () => {
 
   it('verifies signed webhooks', async () => {
     t.app.config.baseUrl = 'https://gh.example.com';
+    // Over HTTPS the session cookie is a __Host- cookie (core/app.ts): sign in again, as a browser on the HTTPS address would.
+    await t.api.post('/api/auth/login', { email: 'chef@example.com', password: 'geheim123' });
     resetReplicateSecrets();
     const secret = `whsec_${Buffer.from('replicate-secret-bytes').toString('base64')}`;
     routes = [
