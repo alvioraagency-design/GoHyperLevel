@@ -8,6 +8,9 @@
     '.pk-hover{outline:2px dashed #f97316!important;outline-offset:-2px}' +
     '.pk-sel{outline:2px solid #f97316!important;outline-offset:-2px}' +
     '.pk-moving{opacity:.35}' +
+    '#pk-plus{all:unset;position:absolute;z-index:2147483646;display:none;width:26px;height:26px;border-radius:50%;background:#2563eb;color:#fff;font:700 18px/26px system-ui,sans-serif;text-align:center;cursor:pointer;box-shadow:0 4px 12px -2px rgba(37,99,235,.6)}' +
+    '#pk-plus:hover{transform:scale(1.12)}' +
+    '.pk-empty{cursor:pointer}' +
     '.pk-empty{min-height:64px;border:2px dashed #cbd5e1;border-radius:10px;display:grid;place-items:center;color:#94a3b8;font:600 22px/1 system-ui,sans-serif}' +
     '[contenteditable="true"]{outline:2px solid #16a34a!important;outline-offset:2px;cursor:text!important;background:rgba(22,163,74,.06)}' +
     '#pk-bar{position:absolute;z-index:2147483646;display:none;gap:2px;background:#f97316;border-radius:8px;padding:3px;box-shadow:0 6px 18px -6px rgba(0,0,0,.45);direction:ltr}' +
@@ -51,21 +54,58 @@
     if (o && now !== before.trim()) send({ pghl: 'text', id: o.getAttribute('data-eid'), old: before.trim(), text: now });
   }
 
+  // A + under the element under the mouse: adds a new element right after it (the editor opens its element picker).
+  var plus = document.createElement('button');
+  plus.id = 'pk-plus';
+  plus.type = 'button';
+  plus.textContent = '+';
+  var plusFor = null;
+  function showPlus(o) {
+    if (!o || editing || o.tagName === 'SECTION' || o.classList.contains('col')) {
+      if (!o || !plus.matches(':hover')) plus.style.display = 'none';
+      return;
+    }
+    plusFor = o;
+    var r = o.getBoundingClientRect();
+    plus.style.display = 'block';
+    plus.style.top = window.scrollY + r.bottom - 13 + 'px';
+    plus.style.left = window.scrollX + r.left + r.width / 2 - 13 + 'px';
+  }
+  plus.addEventListener(
+    'click',
+    function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (plusFor) send({ pghl: 'addat', id: plusFor.getAttribute('data-eid'), where: 'after' });
+    },
+    true,
+  );
   document.addEventListener(
     'mouseover',
     function (e) {
+      if (e.target === plus) return;
       var o = owner(e.target);
       if (hover && hover !== o) hover.classList.remove('pk-hover');
       hover = o;
       if (o) o.classList.add('pk-hover');
+      showPlus(o);
     },
     true,
   );
   document.addEventListener(
     'click',
     function (e) {
-      if (bar.contains(e.target)) return;
+      if (bar.contains(e.target) || e.target === plus) return;
       if (editing && editing.contains(e.target)) return;
+      // the + in an empty column adds the first element there
+      var emp = e.target.closest && e.target.closest('.pk-empty');
+      if (emp && !editing) {
+        e.preventDefault();
+        e.stopPropagation();
+        var c = owner(emp);
+        if (c) send({ pghl: 'addat', id: c.getAttribute('data-eid'), where: 'into' });
+        return;
+      }
       if (editing) finish(true);
       var o = owner(e.target);
       e.preventDefault();
@@ -182,8 +222,9 @@
   window.addEventListener('resize', place);
   document.addEventListener('DOMContentLoaded', function () {
     document.body.appendChild(bar);
+    document.body.appendChild(plus);
   });
-  if (document.body) document.body.appendChild(bar);
+  if (document.body) document.body.appendChild(bar), document.body.appendChild(plus);
 
   // --- drops from the editor's element list onto the page: a line shows where it lands ------------------------------------
   var line = document.createElement('div');

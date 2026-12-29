@@ -1168,4 +1168,6 @@ export default {
   "Link-Text (optional)": "كلام اللينك (اختياري)",
   "Ein kurzer Satz dazu.": "جملة قصيرة عنه.",
   "Bild mit Text": "صورة بكلام",
+  "Element hinzufügen": "ضيف عنصر",
+  "Element suchen …": "دوّر على عنصر …",
 } satisfies Catalog;

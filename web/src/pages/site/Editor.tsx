@@ -84,6 +84,8 @@ export function SiteEditor({ page, funnel, onSaved, endpoints, extra, component,
   const [pageTab, setPageTab] = useState('seo');
   const [ai, setAi] = useState(false);
   const [versions, setVersions] = useState(false);
+  /** Where the + on the page wants a new element (the picker is open while set). */
+  const [pickAt, setPickAt] = useState<{ id: string; where: 'after' | 'into' } | null>(null);
   const library = useLoad(() => (addTab === 'lib' ? api.get<any[]>('/api/site-section-library') : Promise.resolve(null as any)), [addTab === 'lib']);
   const past = useRef<Block[][]>([]);
   const future = useRef<Block[][]>([]);
@@ -491,6 +493,8 @@ export function SiteEditor({ page, funnel, onSaved, endpoints, extra, component,
         setSelId(d.id);
         setAi(true);
       }
+    } else if (d.pghl === 'addat' && (d.where === 'after' || d.where === 'into')) {
+      setPickAt({ id: d.id, where: d.where });
     } else if (d.pghl === 'drop' && (d.where === 'before' || d.where === 'after' || d.where === 'into')) {
       // An element moved on the page itself: the same as dragging it in the structure list.
       if (typeof d.move === 'string') {
@@ -712,6 +716,17 @@ export function SiteEditor({ page, funnel, onSaved, endpoints, extra, component,
             <SiteAiPanel page={page} funnel={funnel} blocks={blocks} selId={selId} onApply={(next) => commit(next, { sel: null })} onClose={() => setAi(false)} />
           </Suspense>
         )}
+        {pickAt && (
+          <BlockPicker
+            onClose={() => setPickAt(null)}
+            onPick={(type) => {
+              const at = pickAt;
+              setPickAt(null);
+              lastDrag.current = { what: 'block', type };
+              dropAt(at.id, at.where);
+            }}
+          />
+        )}
         {versions && <Versions pageId={page.id} onClose={() => setVersions(false)} onLoad={(b) => (commit(b, { sel: null }), setVersions(false), toast(t('Version geladen. Speichern, um sie zu übernehmen – oder rückgängig machen.')))} />}
         {editComp && (
           <Modal title={t('Komponente „{name}“', { name: editComp.name })} wide onClose={() => (setEditComp(null), components.reload())}>
@@ -879,5 +894,37 @@ function ConvCheck({ blocks, forms, onPick }: { blocks: Block[]; forms: any[]; o
         </ul>
       )}
     </div>
+  );
+}
+
+/** The element picker the + on the page opens (like Elementor's widget panel): every element by group, with a search. */
+function BlockPicker({ onPick, onClose }: { onPick: (type: string) => void; onClose: () => void }) {
+  const t = useT('sites');
+  const [q, setQ] = useState('');
+  const norm = q.trim().toLowerCase();
+  const hit = (type: string) => !norm || t(BLOCKS[type].label).toLowerCase().includes(norm) || type.includes(norm);
+  return (
+    <Modal title={t('Element hinzufügen')} onClose={onClose}>
+      <Input value={q} onChange={setQ} placeholder={t('Element suchen …')} autoFocus />
+      <div className="pick-groups">
+        {GROUPS.map((g) => {
+          const types = BLOCK_TYPES.filter((type) => BLOCKS[type].group === g && type !== 'component' && hit(type));
+          if (!types.length) return null;
+          return (
+            <div key={g}>
+              <p className="pal-group small">{t(g)}</p>
+              <div className="pal-grid">
+                {types.map((type) => (
+                  <button key={type} className="pal" onClick={() => onPick(type)}>
+                    <Icon name={BLOCKS[type].icon} />
+                    <span>{t(BLOCKS[type].label)}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </Modal>
   );
 }

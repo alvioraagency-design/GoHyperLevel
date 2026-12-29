@@ -1159,4 +1159,6 @@ export default {
   "Link-Text (optional)": "Link text (optional)",
   "Ein kurzer Satz dazu.": "A short line about it.",
   "Bild mit Text": "Image with text",
+  "Element hinzufügen": "Add element",
+  "Element suchen …": "Search elements …",
 } satisfies Catalog;
