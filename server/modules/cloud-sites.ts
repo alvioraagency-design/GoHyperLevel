@@ -150,6 +150,17 @@ export const cloudSitesModule: Module = {
         : next,
     );
 
+    // A customer's site address never signs anyone in: its pages run the customer's own code, so a login there would hand that code a
+    // session. Only the visitor APIs (forms, booking, tracking, chat …) answer on it; the app and its sign-in stay on the login domain.
+    const SIGN_IN = /^\/api\/(auth|demo)\//;
+    app.router.wrappers.push((route, next) => (ctx) => {
+      if (!ctx.path.startsWith('/api/') || (route.auth === 'public' && !SIGN_IN.test(ctx.path))) return next(ctx);
+      const host = hostOf(ctx);
+      const f = sitesHost(host) ? undefined : funnelByHost(host);
+      if (sitesHost(host) || (f && isTenant(f.location_id))) throw notFound();
+      return next(ctx);
+    });
+
     // The address the funnel builder shows for a customer site: its verified domain, else its sites-domain host.
     app.services.siteBaseUrl = (f: { slug: string; location_id: string; domain?: string | null }) => {
       if (!f?.location_id || !isTenant(f.location_id)) return '';

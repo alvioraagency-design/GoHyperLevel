@@ -114,6 +114,20 @@ export interface Module {
 const SESSION_COOKIE = 'pghl_session';
 const CSRF_HEADER = 'x-pghl';
 
+/**
+ * Sign-in cookies (session, SSO flow, sign-up) go out as `__Host-<name>` over HTTPS: a browser refuses such a cookie when another
+ * site under the same parent domain (a customer site on sites.<your domain>, another app on a sibling sub-domain) tries to set it,
+ * so nobody can plant a session of their own in a visitor's browser. Only the prefixed cookie counts; the plain name is ignored.
+ */
+const HOST_ONLY_COOKIES = new Set([SESSION_COOKIE, 'pghl_sso', 'pghl_signup']);
+function hostCookies(raw: Record<string, string>, https: boolean): Record<string, string> {
+  if (!https) return raw;
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(raw)) if (!HOST_ONLY_COOKIES.has(k)) out[k] = v;
+  for (const name of HOST_ONLY_COOKIES) if (raw[`__Host-${name}`] !== undefined) out[name] = raw[`__Host-${name}`];
+  return out;
+}
+
 export function createApp(config: Config, modules: Module[]) {
   const db = new Db(config.dbFile);
   const perf = new PerfMonitor();
@@ -433,7 +447,7 @@ async function handleRequest(app: App, req: IncomingMessage, res: ServerResponse
     return send(res, 429, { error: 'Zu viele Anfragen – bitte kurz warten' }, { 'retry-after': '60' });
   }
 
-  const cookies = parseCookies(req.headers.cookie);
+  const cookies = hostCookies(parseCookies(req.headers.cookie), app.config.baseUrl.startsWith('https://'));
   const outCookies: string[] = [];
   const bodyless = method === 'GET' || method === 'HEAD';
   const ctx: Ctx = {
@@ -455,7 +469,7 @@ async function handleRequest(app: App, req: IncomingMessage, res: ServerResponse
       const secure = app.config.baseUrl.startsWith('https://') ? '; Secure' : '';
       const age = opts.maxAge !== undefined ? `; Max-Age=${opts.maxAge}` : '';
       const httpOnly = opts.httpOnly === false ? '' : '; HttpOnly';
-      outCookies.push(`${name}=${encodeURIComponent(value)}; Path=/; SameSite=Lax${httpOnly}${secure}${age}`);
+      outCookies.push(`${secure && HOST_ONLY_COOKIES.has(name) ? `__Host-${name}` : name}=${encodeURIComponent(value)}; Path=/; SameSite=Lax${httpOnly}${secure}${age}`);
     },
   };
 
