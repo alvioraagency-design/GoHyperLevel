@@ -9,6 +9,9 @@ import { FONTS, PRESETS, cleanTheme } from '../services/form-themes.js';
 import { captchaKeys } from '../services/form-captcha.js';
 import { dataLang, dataText, localizeData } from '../i18n/data.js';
 import { FORM_TEMPLATE_TEXTS } from '../i18n/data/templates-forms.js';
+import { formTemplateNameAr, formTemplateToArabic } from '../i18n/form-templates-ar.js';
+import { contentLang } from '../core/public-lang.js';
+import { formDefaults } from '../services/public-text.js';
 
 /**
  * The form editor's library (docs/forms.md): the template gallery (German starting points, opened as a normal form), the theme presets and
@@ -51,12 +54,15 @@ export const formLibraryModule: Module = {
         if (!productId) throw bad('Bitte ein Produkt wählen, das bezahlt werden soll');
         if (!db.get('SELECT id FROM products WHERE id = ? AND location_id = ?', productId, ctx.locationId)) throw bad('Produkt nicht gefunden');
       }
-      const draft = t.fields.map((f) => (f.type === 'payment' ? { ...f, product_id: productId } : { ...f }));
-      const settings = { submit_text: 'Absenden', thank_you: 'Danke! Wir melden uns in Kürze.', tags: [], notify_team: true, ...t.settings, mode: t.mode };
+      // An Arabic account gets the whole template in Arabic: questions, options, buttons, results and tags.
+      const arabic = contentLang(app, ctx.locationId) === 'ar';
+      const source = arabic ? { fields: formTemplateToArabic(t.fields), settings: formTemplateToArabic(t.settings), name: formTemplateNameAr(t.name) } : { fields: t.fields, settings: t.settings, name: t.name };
+      const draft = source.fields.map((f) => (f.type === 'payment' ? { ...f, product_id: productId } : { ...f }));
+      const settings = { ...formDefaults(arabic ? 'ar' : 'de'), tags: [], notify_team: true, ...source.settings, mode: t.mode };
       const fields = cleanFields(draft, { mode: t.mode, productOk: (pid) => !!db.get('SELECT id FROM products WHERE id = ? AND location_id = ?', pid, ctx.locationId) });
       const cleaned = cleanFormSettings(settings, fields);
       if (cleaned.theme) cleaned.theme = cleanTheme(cleaned.theme);
-      const row = { id: id(), location_id: ctx.locationId, name: str(ctx.body?.name, 'Name', { max: 120 }) || t.name, kind: t.kind, fields, settings: cleaned, created_at: now(), updated_at: now() };
+      const row = { id: id(), location_id: ctx.locationId, name: str(ctx.body?.name, 'Name', { max: 120 }) || source.name, kind: t.kind, fields, settings: cleaned, created_at: now(), updated_at: now() };
       db.insert('forms', row);
       return { id: row.id, name: row.name, url: `${app.baseUrl()}/f/${row.id}` };
     });

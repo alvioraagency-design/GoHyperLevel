@@ -145,3 +145,18 @@ export function formMessages(lang: unknown): Record<string, string> | undefined 
   const k = (key: PublicKey) => pt(l, key);
   return { req: k('msg_req'), email: k('msg_email'), num: k('msg_num'), min: k('msg_min'), max: k('msg_max'), err: k('msg_err'), file: k('msg_file'), tsw: k('msg_ts_wait'), tsf: k('msg_ts_fail'), next: k('form_next'), submit: k('form_submit') };
 }
+
+/** The button and thank-you text a new form starts with, in the account's language. */
+export function formDefaults(lang: unknown): { submit_text: string; thank_you: string } {
+  return { submit_text: pt(lang, 'form_submit'), thank_you: pt(lang, 'form_thanks') };
+}
+
+/**
+ * The text a form shows for its button or thank-you line: what the owner set, unless it is still the German default
+ * every form used to start with and the page is in another language, then that language's default.
+ */
+export function formText(lang: unknown, stored: unknown, key: 'form_submit' | 'form_thanks'): string {
+  const s = String(stored ?? '');
+  if (!s || (s === DE[key] && baseLang(lang) !== 'de')) return pt(lang, key);
+  return s;
+}

@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { publicLang } from '../core/public-lang.js';
+import { contentLang, publicLang } from '../core/public-lang.js';
+import { formDefaults } from '../services/public-text.js';
 import { extname, join } from 'node:path';
 import type { App, Module } from '../core/app.js';
 import { parseJson, parseRows } from '../core/db.js';
@@ -34,6 +35,16 @@ export const DEFAULT_FIELDS: FormField[] = [
   { id: 'f5', type: 'textarea', label: 'Nachricht', name: 'message' },
   { id: 'f6', type: 'consent', label: 'Ich stimme der Verarbeitung meiner Daten gemäß Datenschutzerklärung zu.', name: 'consent', required: true },
 ];
+/** The starter fields of a new form in an Arabic account. */
+export const DEFAULT_FIELDS_AR: FormField[] = [
+  { id: 'f1', type: 'text', label: 'الاسم', name: 'first_name', required: true },
+  { id: 'f2', type: 'text', label: 'اسم العيلة', name: 'last_name' },
+  { id: 'f3', type: 'email', label: 'الإيميل', name: 'email', required: true },
+  { id: 'f4', type: 'phone', label: 'رقم الموبايل', name: 'phone' },
+  { id: 'f5', type: 'textarea', label: 'رسالتك', name: 'message' },
+  { id: 'f6', type: 'consent', label: 'موافق إن بياناتي تتسجل وتستخدم حسب سياسة الخصوصية.', name: 'consent', required: true },
+];
+
 
 const RESIZE_SCRIPT = `<script>new ResizeObserver(()=>parent.postMessage({pghlHeight:document.documentElement.scrollHeight},'*')).observe(document.body);</script>`;
 
@@ -323,8 +334,9 @@ export const formsModule: Module = {
       return { ...withUrls(f), capabilities: { captcha: !!captchaKeys(app, f.location_id), stripe: !!app.services.stripeKey?.(f.location_id) } };
     });
     router.post('/api/forms', 'location', (ctx) => {
-      const settingsIn = { submit_text: 'Absenden', thank_you: 'Danke! Wir melden uns in Kürze.', tags: [], notify_team: true, ...(ctx.body.settings ?? {}) };
-      const fields = ctx.body.fields ? cleanFields(ctx.body.fields, { productOk: productOk(ctx.locationId), mode: modeOf(settingsIn) }) : DEFAULT_FIELDS;
+      const arabic = contentLang(app, ctx.locationId) === 'ar';
+      const settingsIn = { ...formDefaults(arabic ? 'ar' : 'de'), tags: [], notify_team: true, ...(ctx.body.settings ?? {}) };
+      const fields = ctx.body.fields ? cleanFields(ctx.body.fields, { productOk: productOk(ctx.locationId), mode: modeOf(settingsIn) }) : arabic ? DEFAULT_FIELDS_AR : DEFAULT_FIELDS;
       checkContactFields(fields);
       const settings = cleanFormSettings(settingsIn, fields);
       if (settings.theme !== undefined) settings.theme = cleanTheme(settings.theme);

@@ -1,5 +1,5 @@
 import { escapeHtml } from '../core/template.js';
-import { baseLang, formMessages, pt } from './public-text.js';
+import { baseLang, formMessages, formText, pt } from './public-text.js';
 import type { FormField } from './form-fields.js';
 import { buildScreens, clientSpec, leanSpec, type FormMode } from './form-logic.js';
 import { formScript, formStyle, planRuntime } from './form-runtime.js';
@@ -132,7 +132,7 @@ export function renderForm(form: any, opts: RenderOptions = {}): string {
   const showProgress = s.show_progress !== false && (tf || screens.length > 1);
   const danger = luminance(theme.card) < 0.4 ? '#fca5a5' : '#b91c1c';
   const lang = baseLang(s.lang || opts.lang);
-  const submitText = String(s.submit_text || pt(lang, 'form_submit'));
+  const submitText = formText(lang, s.submit_text, 'form_submit');
   const welcome = s.welcome && (s.welcome.title || s.welcome.text) ? s.welcome : null;
   const plan = planRuntime({ fields, settings: s, mode, screens: screens.length, welcome: !!welcome, progress: showProgress, standalone: !!opts.standalone, captcha: !!rt.captcha?.site_key, partial: !!rt.partial });
   const multi = plan.js.includes('nav');
@@ -162,7 +162,7 @@ ${welcome ? `<section class="pf-welcome"><h1>${escapeHtml(welcome.title)}</h1>${
   <div class="pf-nav">${multi ? `<button type="button" class="pf-back" hidden>${pt(lang, 'form_back')}</button>` : ''}<button type="button" class="pf-next">${escapeHtml(next)}</button>${tf ? `<span class="pf-hintkey">${pt(lang, 'form_enter')} <kbd>Enter ↵</kbd></span>` : ''}</div>
   <div class="error" data-err role="alert"></div>
 </form>
-<div id="${fid}_done" class="pf-done" hidden>${escapeHtml(s.thank_you || pt(lang, 'form_thanks'))}</div>
+<div id="${fid}_done" class="pf-done" hidden>${escapeHtml(formText(lang, s.thank_you, 'form_thanks'))}</div>
 <noscript><p class="error">${pt(lang, 'form_noscript')}</p></noscript>
 </div>
 </div>
