@@ -3,8 +3,8 @@ import { parseCsv, toCsv } from '../core/csv.js';
 import { parseJson, parseRows } from '../core/db.js';
 import { HttpError, bad, notFound, num, str, text, type Ctx, clampLimit } from '../core/http.js';
 import { sliceTimer } from '../core/perf.js';
-import { id, normalizePhone, now } from '../core/util.js';
-import { contactName, getContact } from '../services/contacts.js';
+import { id, latinDigits, normalizePhone, now } from '../core/util.js';
+import { arNorm, arNormSql, contactName, getContact } from '../services/contacts.js';
 import { maskRow, permits, resolve, scopeClause, type Who } from '../services/record-access.js';
 import {
   COMPANY_SIZES,
@@ -357,8 +357,8 @@ export function listCompanies(app: App, locationId: string, q: { q?: string; fil
   const where = ['1 = 1'];
   const params: unknown[] = [locationId];
   if (q.q) {
-    where.push(`(c.name || ' ' || c.domain || ' ' || c.city || ' ' || c.industry) LIKE ?`);
-    params.push(`%${q.q}%`);
+    where.push(`${arNormSql(`(c.name || ' ' || c.domain || ' ' || c.city || ' ' || c.industry)`)} LIKE ?`);
+    params.push(`%${arNorm(latinDigits(String(q.q)))}%`);
   }
   for (const k of ['owner_id', 'lifecycle_stage', 'industry'] as const) if (q[k]) where.push(`c.${k} = ?`), params.push(q[k]);
   let f;

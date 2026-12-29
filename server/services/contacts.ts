@@ -2,7 +2,7 @@ import { rmSync } from 'node:fs';
 import { markVisitorLocation } from '../core/app.js';
 import type { App } from '../core/app.js';
 import { parseJson } from '../core/db.js';
-import { id, normalizeEmail, normalizePhone, now, uniq } from '../core/util.js';
+import { id, latinDigits, normalizeEmail, normalizePhone, now, uniq } from '../core/util.js';
 import { maskRow, resolve, scopeClause, type Who } from './record-access.js';
 
 export interface Contact {
@@ -76,6 +76,15 @@ export function contactVars(c: Contact | undefined) {
 export function logActivity(app: App, locationId: string, contactId: string | null, type: string, summary: string, data: Record<string, any> = {}) {
   app.db.insert('activities', { id: id(), location_id: locationId, contact_id: contactId, type, summary, data, created_at: now() });
   if (contactId) app.db.run('UPDATE contacts SET last_activity_at = ? WHERE id = ?', now(), contactId);
+}
+
+/** One spelling for Arabic letters that people write either way, and no short vowels (tashkeel). */
+export function arNorm(s: string): string {
+  return s.replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+}
+/** The same in SQL, for a column expression. */
+export function arNormSql(expr: string): string {
+  return `replace(replace(replace(replace(replace(${expr}, 'أ', 'ا'), 'إ', 'ا'), 'آ', 'ا'), 'ة', 'ه'), 'ى', 'ي')`;
 }
 
 function clean(input: Record<string, any>, cc = '+49') {
@@ -250,8 +259,9 @@ export function findContacts(app: App, locationId: string, f: { tags?: string[];
     params.push(t);
   }
   if (f.q) {
-    where.push(`(first_name || ' ' || last_name || ' ' || email || ' ' || phone || ' ' || company) LIKE ?`);
-    params.push(`%${f.q}%`);
+    // Arabic spellings of one name match: أ/إ/آ = ا, ة = ه, ى = ي; Arabic digits search phone numbers.
+    where.push(`${arNormSql(`(first_name || ' ' || last_name || ' ' || email || ' ' || phone || ' ' || company)`)} LIKE ?`);
+    params.push(`%${arNorm(latinDigits(f.q))}%`);
   }
   const access = f.who ? resolve(app, { ...f.who, locationId }) : null;
   const scope = scopeClause(access, 'contacts', 'contacts');

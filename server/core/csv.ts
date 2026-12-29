@@ -57,7 +57,28 @@ export function toCsv(rows: (string | number | null | undefined)[][]): string {
 }
 
 /** Maps a CSV header to a contact field (accepts GHL export, German and English names). */
+/** Arabic column names of contact lists (Excel files from clinics, agencies, other CRMs), one spelling per letter (see arKey). */
+const AR_HEADERS: Record<string, string[]> = {
+  name: ['الاسم', 'اسم', 'الاسم بالكامل', 'الاسم الكامل', 'اسم العميل', 'اسم المريض', 'العميل', 'الاسم رباعي', 'الاسم ثلاثي'],
+  first_name: ['الاسم الأول', 'الاسم الاول', 'اسم أول'],
+  last_name: ['اسم العائلة', 'العائلة', 'الاسم الأخير', 'اللقب'],
+  email: ['الإيميل', 'ايميل', 'البريد الإلكتروني', 'البريد', 'البريد الالكتروني', 'الإيميل الشخصي'],
+  phone: ['الهاتف', 'هاتف', 'رقم الهاتف', 'الجوال', 'جوال', 'رقم الجوال', 'الموبايل', 'موبايل', 'رقم الموبايل', 'التليفون', 'تليفون', 'رقم التليفون', 'رقم', 'الرقم', 'واتساب', 'رقم الواتساب', 'رقم الواتس', 'المحمول', 'رقم المحمول'],
+  company: ['الشركة', 'اسم الشركة', 'المؤسسة', 'جهة العمل'],
+  address: ['العنوان', 'عنوان'],
+  city: ['المدينة', 'مدينة', 'المحافظة'],
+  country: ['الدولة', 'البلد', 'دولة'],
+  website: ['الموقع', 'الموقع الإلكتروني', 'الموقع الالكتروني'],
+  source: ['المصدر', 'مصدر العميل'],
+  tags: ['التاجات', 'الوسوم', 'تاج', 'التصنيف'],
+  date_of_birth: ['تاريخ الميلاد', 'الميلاد'],
+};
+const arKey = (s: string) => s.replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[\s_-]+/g, '');
+const AR_MAP: Record<string, string> = Object.fromEntries(Object.entries(AR_HEADERS).flatMap(([f, names]) => names.map((n) => [arKey(n), f])));
+
 export function guessContactField(header: string): string | undefined {
+  const k = arKey(header.trim().replace(/^\uFEFF/, ''));
+  if (Object.hasOwn(AR_MAP, k)) return AR_MAP[k];
   const h = header.toLowerCase().replace(/[\s_-]+/g, '');
   const map: Record<string, string> = {
     firstname: 'first_name', vorname: 'first_name',
@@ -80,5 +101,5 @@ export function guessContactField(header: string): string | undefined {
     birthday: 'date_of_birth', birthdate: 'date_of_birth', geburtsdatum: 'date_of_birth',
     tag: 'tags', labels: 'tags', personlabel: 'tags',
   };
-  return map[h];
+  return Object.hasOwn(map, h) ? map[h] : undefined;
 }

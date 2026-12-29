@@ -124,13 +124,22 @@ export function normalizeEmail(e: unknown): string {
  * often written after the country code – "+49 (0)30 1234567", "+49 0170 …" – is dropped: it is not dialled from abroad, and
  * "+490301234567" neither reached anybody nor matched the same contact stored as +49301234567.
  */
+/** Arabic-Indic (٠١٢…) and Persian (۰۱۲…) digits as 0-9: phones and searches typed on an Arabic keyboard. */
+export function latinDigits(s: string): string {
+  return s.replace(/[\u0660-\u0669\u06F0-\u06F9]/g, (d) => String((d.charCodeAt(0) & 0xf) % 10));
+}
+
+/** Gulf countries whose own numbers have 9 digits after the trunk 0: an 11-digit 01x number there is an Egyptian mobile. */
+const GULF_CC = new Set(['+966', '+971', '+965', '+974', '+973', '+968']);
+
 export function normalizePhone(p: unknown, defaultCc = '+49'): string {
   if (typeof p !== 'string' || !p.trim()) return '';
-  let s = p
+  let s = latinDigits(p)
     .trim()
     .replace(/^((?:\+|00)\s*\d{1,3})\s*\(\s*0\s*\)/, '$1')
     .replace(/[^\d+]/g, '');
   if (s.startsWith('00')) s = '+' + s.slice(2);
+  else if (/^01[0125]\d{8}$/.test(s) && GULF_CC.has(defaultCc)) s = '+20' + s.slice(1);
   else if (s.startsWith('0') && defaultCc) s = defaultCc + s.slice(1);
   else if (!s.startsWith('+') && s.length > 6) s = '+' + s;
   // Germany, Austria and Switzerland never keep the trunk 0 in the international form (Italy does, so this is not general).

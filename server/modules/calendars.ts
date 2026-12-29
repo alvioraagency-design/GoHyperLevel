@@ -39,6 +39,17 @@ const DEFAULT_AVAILABILITY: Availability = {
   fri: [['09:00', '15:00']],
 };
 
+/**
+ * The working week where the calendar is: Egypt works Saturday to Thursday, Saudi Arabia and most of the Gulf Sunday to Thursday
+ * (the weekend is Friday, and Saturday in the Gulf). The UAE and the rest keep Monday to Friday.
+ */
+export function defaultAvailability(tz: string): Availability {
+  const day: [string, string][] = [['10:00', '18:00']];
+  if (tz === 'Africa/Cairo') return { sat: day, sun: day, mon: day, tue: day, wed: day, thu: day };
+  if (['Asia/Riyadh', 'Asia/Kuwait', 'Asia/Qatar', 'Asia/Bahrain', 'Asia/Muscat', 'Asia/Baghdad', 'Asia/Amman', 'Asia/Aden'].includes(tz)) return { sun: day, mon: day, tue: day, wed: day, thu: day };
+  return DEFAULT_AVAILABILITY;
+}
+
 export const DEFAULT_SETTINGS = {
   confirmation_email: true,
   confirmation_subject: 'Termin bestätigt: {{calendar.name}}',
@@ -416,7 +427,7 @@ export const calendarsModule: Module = {
         buffer: Math.max(0, num(b.buffer, 0)),
         min_notice: Math.max(0, num(b.min_notice, 4)),
         max_days: Math.max(1, num(b.max_days, 60)),
-        availability: b.availability ? cleanAvailability(b.availability) : DEFAULT_AVAILABILITY,
+        availability: b.availability ? cleanAvailability(b.availability) : defaultAvailability(tz),
         timezone: tz,
         color: /^#[0-9a-f]{6}$/i.test(b.color ?? '') ? b.color : '#2563eb',
         active: 1,

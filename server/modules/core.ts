@@ -1,3 +1,4 @@
+import { mailIsArabic } from '../services/email-ar.js';
 import { createHmac } from 'node:crypto';
 import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { safeFetch } from '../services/net.js';
@@ -119,12 +120,13 @@ export function createLocation(db: any, name: string, timezone = 'Europe/Berlin'
     created_at: now(),
   };
   db.insert('locations', loc);
-  // Every sub-account starts with the pipeline GHL gives new accounts.
+  // Every sub-account starts with the pipeline GHL gives new accounts – in Arabic for an Arabic sub-account.
+  const ar = mailIsArabic(loc);
   db.insert('pipelines', {
     id: id(),
     location_id: loc.id,
-    name: 'Vertrieb',
-    stages: ['Neuer Lead', 'Kontaktiert', 'Termin gebucht', 'Angebot', 'Gewonnen'].map((n) => ({ id: id(8), name: n })),
+    name: ar ? 'المبيعات' : 'Vertrieb',
+    stages: (ar ? ['عميل جديد', 'تم التواصل', 'موعد محجوز', 'عرض سعر', 'اتقفلت'] : ['Neuer Lead', 'Kontaktiert', 'Termin gebucht', 'Angebot', 'Gewonnen']).map((n) => ({ id: id(8), name: n })),
     created_at: now(),
   });
   return loc;
